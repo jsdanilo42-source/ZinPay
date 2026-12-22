@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ZinPay" />
+  <title>ZinPay — Assistente Financeiro Inteligente</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-size='36' font-weight='800' fill='white'%3EZ%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    try {
+      if (window.tailwind) {
+        tailwind.config = {
+          darkMode: 'class',
+          theme: {
+            extend: {
+              fontFamily: { sans: ['Inter', 'sans-serif'] },
+              colors: {
+                slate: { 850: '#151e2e', 950: '#0b1120' }
+              }
+            }
+          }
+        };
+      }
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #f1f5f9; overflow-x: hidden; margin: 0; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .hidden { display: none !important; }
+    .mic-listening {
+      background-color: rgba(239, 68, 68, 0.25) !important;
+      border-color: rgba(239, 68, 68, 0.75) !important;
+      color: #fca5a5 !important;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden max-w-sm rounded-xl border border-emerald-500/40 bg-emerald-950/95 px-4 py-3 text-sm font-medium text-emerald-100 shadow-2xl backdrop-blur transition-all"></div>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-bold text-white">Confirmar</h3>
+        <button id="modalCloseX" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">&times;</button>
+      </div>
+      <p id="modalMessage" class="mb-4 text-sm text-slate-300"></p>
+      <div id="modalBody" class="mb-5 space-y-3"></div>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancelBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">Cancelar</button>
+        <button id="modalConfirmBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg hover:opacity-95">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. LANDING PAGE ==================== -->
+  <div id="landingScreen" class="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.12),_transparent_55%)]">
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 text-lg font-extrabold text-white shadow-lg shadow-emerald-500/20">Z</div>
+          <div>
+            <span class="text-lg font-extrabold tracking-tight text-white">ZinPay</span>
+            <span class="ml-1.5 hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300 sm:inline-block">Assistente IA</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="#planos" class="hidden text-xs font-semibold text-slate-300 transition hover:text-white sm:inline-block">Planos</a>
+          <button id="landingLoginBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-800 sm:px-4">Entrar</button>
+          <button id="landingSignupBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95 sm:px-4">Criar minha conta</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section class="mx-auto max-w-7xl px-4 pb-16 pt-14 text-center sm:px-6 sm:pt-20">
+        <div class="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
+          <span>✨</span> Controle financeiro simples, direto pelo chat
+        </div>
+        <h1 class="mx-auto max-w-4xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          Seu dinheiro organizado com a facilidade de uma <span class="bg-gradient-to-r from-emerald-400 to-blue-400 bg-clip-text text-transparent">conversa no chat</span>
+        </h1>
+        <p class="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+          Com o <strong class="text-slate-200">ZinPay</strong>, você registra gastos, receitas e compras parceladas no cartão, acompanha metas, orçamentos, contas fixas, gráficos avançados e exporta seus relatórios em segundos.
+        </p>
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button id="heroSignupBtn" type="button" class="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-7 py-3.5 text-sm font-bold text-white shadow-xl shadow-emerald-500/20 transition hover:opacity-95 sm:w-auto">🚀 Criar minha conta</button>
+          <button id="heroLoginBtn" type="button" class="w-full rounded-2xl border border-slate-700 bg-slate-900 px-7 py-3.5 text-sm font-bold text-slate-200 transition hover:bg-slate-800 sm:w-auto">Já tenho conta — Entrar</button>
+        </div>
+      </section>
+
+      <section id="planos" class="border-t border-slate-800/80 bg-slate-900/40 py-16">
+        <div class="mx-auto max-w-5xl px-4 sm:px-6 text-center">
+          <h2 class="text-2xl font-extrabold text-white sm:text-3xl">Escolha o plano ideal para você</h2>
+          <p class="mt-2 text-sm text-slate-400">Básico R$ 14,99/mês • Médio R$ 29,99/mês</p>
+          <div class="mt-8">
+            <button id="tableSignupBtn" type="button" class="rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-8 py-3.5 text-sm font-bold text-white shadow-xl transition hover:opacity-95">Criar minha conta agora</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-800/80 bg-slate-950 py-6 text-center text-xs text-slate-500">
+      © 2026 ZinPay — Assistente Financeiro Inteligente.
+    </footer>
+  </div>
+
+  <!-- ==================== 2. AUTH SCREEN ==================== -->
+  <div id="authScreen" class="hidden flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.14),_transparent_55%)] p-4">
+    <div class="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-2xl backdrop-blur sm:p-8">
+      <button id="backToLandingBtn" type="button" class="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition hover:text-white">← Voltar para início</button>
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 text-2xl font-extrabold text-white shadow-lg shadow-emerald-500/20">Z</div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">ZinPay</h1>
+        <p class="mt-1 text-xs text-slate-400">Acesse sua conta ou solicite seu cadastro</p>
+      </div>
+      <div class="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-slate-800 bg-slate-950 p-1">
+        <button id="tabLoginBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-600 to-blue-600 py-2.5 text-sm font-semibold text-white shadow transition">Entrar</button>
+        <button id="tabSignupBtn" type="button" class="rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white">Criar Conta</button>
+      </div>
+      <div id="authBanner" class="mb-4 hidden rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"></div>
+
+      <form id="loginForm" autocomplete="on" class="space-y-4">
+        <div>
+          <label for="loginIdentifier" class="mb-1.5 block text-xs font-semibold text-slate-300">E-mail, Celular ou Usuário *</label>
+          <input id="loginIdentifier" type="text" required autocomplete="username" placeholder="Seu e-mail, celular ou usuário" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="loginPassword" class="mb-1.5 block text-xs font-semibold text-slate-300">Senha *</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
+          <input id="rememberMeCheckbox" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+          <span>Salvar senha neste dispositivo</span>
+        </label>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95">Entrar no ZinPay</button>
+      </form>
+
+      <form id="signupForm" class="hidden space-y-4">
+        <div>
+          <label for="regName" class="mb-1.5 block text-xs font-semibold text-slate-300">Nome Completo *</label>
+          <input id="regName" type="text" required placeholder="Seu nome completo" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="regContact" class="mb-1.5 block text-xs font-semibold text-slate-300">E-mail ou Celular *</label>
+          <input id="regContact" type="text" required placeholder="voce@email.com ou (83) 99999-0000" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="regPhone" class="mb-1.5 block text-xs font-semibold text-slate-300">Número do Celular (SMS) * <span class="text-[10px] font-normal text-emerald-400">Obrigatório</span></label>
+          <div class="flex gap-2">
+            <input id="regPhone" type="tel" required placeholder="(83) 99999-0000" maxlength="18" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+            <button id="sendOtpBtn" type="button" class="whitespace-nowrap rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">Enviar OTP</button>
+          </div>
+          <div id="otpBox" class="mt-2 hidden flex items-center gap-2">
+            <input id="regOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Código OTP (6 dígitos)" class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white outline-none focus:border-emerald-500" />
+            <button id="verifyOtpBtn" type="button" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">Validar</button>
+          </div>
+          <p id="otpStatusText" class="mt-1 text-[10px] text-slate-500">DDD/DDI obrigatório, bloqueio de duplicidade e OTP opcional.</p>
+        </div>
+        <div>
+          <label for="regPassword" class="mb-1.5 block text-xs font-semibold text-slate-300">Senha *</label>
+          <input id="regPassword" type="password" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-95">Criar minha conta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 3. PENDING SCREEN ==================== -->
+  <div id="pendingScreen" class="hidden flex min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl border border-amber-500/30 bg-slate-900/95 p-6 shadow-2xl sm:p-8">
+      <div class="mb-5 text-center">
+        <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/15 text-3xl">⏳</div>
+        <span id="pendingStatusBadge" class="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">Pendente de Ativação</span>
+        <h2 id="pendingTitle" class="mt-3 text-xl font-extrabold text-white">Ative sua conta ZinPay</h2>
+        <p id="pendingSubtitle" class="mt-1 text-xs text-slate-400">Realize o pagamento via Pix e envie o comprovante pelo WhatsApp.</p>
+      </div>
+      <div class="mb-4 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-300 space-y-1">
+        <div><strong class="text-white">Nome:</strong> <span id="pendingUserName">—</span></div>
+        <div><strong class="text-white">Contato:</strong> <span id="pendingUserContact">—</span></div>
+        <div><strong class="text-white">Celular (SMS):</strong> <span id="pendingUserPhone">—</span></div>
+        <div><strong class="text-white">Plano:</strong> <span id="pendingUserPlan">A definir pelo admin</span></div>
+      </div>
+      <div class="mb-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div class="mb-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">Chave Pix para Pagamento</div>
+        <div class="flex items-center justify-between gap-2">
+          <code id="pendingPixKey" class="truncate text-sm font-bold text-white">pix@zinpay.app</code>
+          <button id="copyPixBtn" type="button" class="whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">📋 Copiar chave Pix</button>
+        </div>
+      </div>
+      <a id="pendingWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg">💬 Enviar comprovante no WhatsApp</a>
+      <button id="refreshPendingStatusBtn" type="button" class="mb-3 w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">🔄 Já paguei / Verificar liberação</button>
+      <button id="pendingLogoutBtn" type="button" class="w-full rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-300 hover:bg-slate-700">Sair da conta</button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. ADMIN PANEL ==================== -->
+  <div id="adminScreen" class="hidden min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-lg font-extrabold text-white shadow">Z</div>
+          <div>
+            <div class="text-base font-extrabold text-white">ZinPay Admin</div>
+            <div class="text-xs text-violet-300">Gateway Porteiro ativo • Gestão de clientes, planos, notificações e auditoria</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="adminSecurityRulesBtn" type="button" class="rounded-xl border border-blue-500/40 bg-blue-500/15 px-3.5 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500/25">🛡️ Regras Firestore</button>
+          <button id="adminToPersonalBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">💼 Minha Conta Pessoal</button>
+          <button id="adminLogoutBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Total</div><div id="adminStatTotal" class="mt-1 text-2xl font-extrabold text-white">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Ativos</div><div id="adminStatActive" class="mt-1 text-2xl font-extrabold text-emerald-400">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Pendentes</div><div id="adminStatPending" class="mt-1 text-2xl font-extrabold text-amber-400">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">Vencendo ≤3d</div><div id="adminStatExpiring" class="mt-1 text-2xl font-extrabold text-rose-400">0</div></div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5"><div class="text-[11px] font-semibold uppercase text-slate-400">MRR</div><div id="adminStatMRR" class="mt-1 text-2xl font-extrabold text-blue-400">R$ 0,00</div></div>
+      </div>
+
+      <!-- Banner de Assinaturas Vencendo em até 3 dias -->
+      <div id="adminExpiringBanner" class="hidden rounded-2xl border border-rose-500/40 bg-rose-950/30 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-rose-200">⏰ Assinaturas vencendo em até 3 dias ou expiradas:</div>
+          <div id="adminExpiringChips" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <h2 class="mb-3 text-base font-bold text-white">Configurações de Pagamento (Pix, WhatsApp & Webhook SMS/Push)</h2>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <input id="adminPixInput" type="text" placeholder="pix@zinpay.app" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white" />
+          <input id="adminWhatsappInput" type="text" placeholder="5583999990000" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white" />
+          <input id="adminGatewayUrlInput" type="url" placeholder="Webhook SMS/Push (opcional - simulado sem backend)" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white" />
+          <button id="savePaymentSettingsBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-sm font-bold text-white">Salvar Configurações</button>
+        </div>
+      </div>
+
+      <!-- Card de Envio de Mensagem / Atualização para Usuários (via Porteiro Cloudflare) -->
+      <div class="rounded-2xl border border-violet-500/30 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">📢 Enviar Mensagem / Atualização para Usuários</h2>
+            <p class="text-xs text-slate-400">Roteado via Cloudflare Worker Porteiro (<code class="text-violet-300">zinpay-porteiro</code>) com fallback seguro na nuvem.</p>
+          </div>
+          <span class="rounded-full border border-violet-500/30 bg-violet-500/15 px-2.5 py-1 text-[10px] font-bold text-violet-300">Porteiro + App + Push + SMS</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div class="space-y-3">
+            <div>
+              <label for="adminBroadcastTitle" class="mb-1 block text-xs font-semibold text-slate-300">Título da Atualização *</label>
+              <input id="adminBroadcastTitle" type="text" placeholder="Ex: Nova versão disponível!" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label for="adminBroadcastTarget" class="mb-1 block text-xs font-semibold text-slate-300">Destinatário</label>
+              <select id="adminBroadcastTarget" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white outline-none focus:border-violet-500">
+                <option value="all">Todos os usuários</option>
+                <option value="active">Apenas ativos</option>
+              </select>
+            </div>
+            <div>
+              <label for="adminBroadcastMessage" class="mb-1 block text-xs font-semibold text-slate-300">Mensagem *</label>
+              <textarea id="adminBroadcastMessage" rows="3" placeholder="Escreva os detalhes da atualização ou aviso..." class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-500"></textarea>
+            </div>
+            <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-200 select-none">
+              <input id="adminBroadcastSms" type="checkbox" checked class="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+              <span>Enviar também por SMS para o celular cadastrado</span>
+            </label>
+            <button id="sendBroadcastBtn" type="button" class="w-full rounded-xl bg-gradient-to-r from-violet-500 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg transition hover:opacity-95">🚀 Enviar Notificação e SMS</button>
+          </div>
+
+          <div class="flex flex-col">
+            <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Histórico de Atualizações & Confirmações</h3>
+            <div id="adminBroadcastHistory" class="max-h-72 flex-1 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+              <div class="py-6 text-center text-slate-500">Nenhuma mensagem enviada ainda.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-bold text-white">Clientes & Assinaturas</h2>
+          <input id="adminSearchInput" type="text" placeholder="Buscar nome, contato ou celular..." class="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white" />
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full min-w-[920px] text-left text-sm">
+            <thead class="bg-slate-950 text-[11px] uppercase text-slate-400">
+              <tr>
+                <th class="px-4 py-3">Nome</th><th class="px-4 py-3">Contato</th><th class="px-4 py-3">Celular (SMS)</th><th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Plano</th><th class="px-4 py-3">Valor</th><th class="px-4 py-3">Vencimento</th><th class="px-4 py-3">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody" class="divide-y divide-slate-800/80 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Log de Auditoria do Admin -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">🕵️ Log de Auditoria do Admin</h2>
+          <span id="adminAuditCount" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">0 registros</span>
+        </div>
+        <div id="adminAuditLog" class="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs">
+          <div class="py-4 text-center text-slate-500">Nenhuma ação registrada ainda.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 5. FINANCIAL APP ==================== -->
+  <div id="appScreen" class="hidden min-h-screen flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 text-lg font-extrabold text-white shadow">Z</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-extrabold text-white">ZinPay</span>
+              <span id="appPlanBadge" class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">Médio</span>
+            </div>
+            <div id="appUserSub" class="text-xs text-slate-400">Carregando...</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="mr-2 hidden text-right sm:block">
+            <div class="text-[10px] uppercase text-slate-400">Saldo Atual</div>
+            <div id="headerBalance" class="text-sm font-extrabold text-white">R$ 0,00</div>
+          </div>
+          <button id="privacyToggleBtn" type="button" aria-label="Alternar modo privacidade" title="Modo privacidade (esconder valores)" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">👁️</button>
+          <button id="openNotificationsBtn" type="button" aria-label="Notificações e atualizações" class="relative rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">
+            🔔
+            <span id="notifUnreadBadge" class="hidden absolute -right-1.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white shadow">0</span>
+          </button>
+          <button id="backToAdminBtn" type="button" class="hidden rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-2 text-xs font-bold text-violet-300 hover:bg-violet-500/25">🛡️ Admin</button>
+          <button id="appLogoutBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">Sair</button>
+        </div>
+      </div>
+
+      <!-- Banner de Lembrete de Parcelas -->
+      <div id="dueInstallmentsBanner" class="hidden border-t border-amber-500/40 bg-amber-500/15 px-4 py-2.5">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="dueInstallmentsText" class="font-bold text-amber-200">⚠️ Você tem parcelas vencendo hoje!</span>
+          <button id="goToInstallmentsBtn" type="button" class="rounded-lg bg-amber-500 px-3 py-1 font-bold text-slate-950 hover:bg-amber-400">Ver e Confirmar</button>
+        </div>
+      </div>
+
+      <!-- Banner de Atualização do Admin -->
+      <div id="appBroadcastBanner" class="hidden border-t border-violet-500/40 bg-violet-500/15 px-4 py-2.5">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-violet-100">
+            <span class="rounded-full bg-violet-500/30 px-2 py-0.5 text-[10px] font-bold text-violet-200">📢 Atualização</span>
+            <strong id="appBroadcastBannerTitle"></strong>
+            <span id="appBroadcastBannerText" class="text-violet-200/90"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="viewBroadcastBannerBtn" type="button" class="rounded-lg bg-violet-500/30 px-2.5 py-1 text-[11px] font-bold text-violet-100 hover:bg-violet-500/45">Confirmar</button>
+            <button id="dismissBroadcastBannerBtn" type="button" class="rounded-lg border border-violet-400/40 px-2.5 py-1 text-[11px] font-bold text-violet-200 hover:bg-violet-500/20">Fechar</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3 pt-2 sm:px-6">
+        <button data-tab="dashboard" type="button" class="app-tab whitespace-nowrap rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200">📊 Visão Geral</button>
+        <button data-tab="chat" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">🤖 Chat Inteligente</button>
+        <button data-tab="transactions" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">💸 Transações</button>
+        <button data-tab="installments" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">💳 Parcelas</button>
+        <button data-tab="goals" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">🎯 Metas & Orçamentos</button>
+        <button data-tab="settings" type="button" class="app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700">⚙️ Configurações</button>
+      </nav>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      <!-- DASHBOARD -->
+      <section id="panel-dashboard" class="app-panel space-y-6">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-blue-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Saldo Atual</div><div id="kpiBalance" class="mt-1 text-xl font-extrabold text-white sm:text-2xl">R$ 0,00</div></div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-emerald-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Receitas (Mês)</div><div id="kpiIncome" class="mt-1 text-xl font-extrabold text-emerald-400 sm:text-2xl">R$ 0,00</div></div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-red-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Despesas (Mês)</div><div id="kpiExpense" class="mt-1 text-xl font-extrabold text-red-400 sm:text-2xl">R$ 0,00</div></div>
+          <div class="rounded-2xl border border-slate-800 border-l-4 border-l-amber-500 bg-slate-900 p-5"><div class="text-xs text-slate-400">Taxa de Economia</div><div id="kpiSavings" class="mt-1 text-xl font-extrabold text-amber-400 sm:text-2xl">0%</div></div>
+        </div>
+
+        <!-- Resumo de Fechamento do Mês -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">🧾 Resumo de Fechamento do Mês</h3>
+            <span id="closingMonthLabel" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">—</span>
+          </div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div class="text-slate-400">Resultado do Mês</div>
+              <div id="closingSurplusValue" class="mt-1 text-lg font-extrabold text-emerald-400">R$ 0,00</div>
+              <div id="closingSurplusHint" class="mt-0.5 text-[11px] text-slate-400">No azul</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div class="text-slate-400">Maior Categoria de Gasto</div>
+              <div id="closingTopCategory" class="mt-1 text-lg font-extrabold text-white">—</div>
+              <div id="closingTopCategoryVal" class="mt-0.5 text-[11px] text-slate-400">R$ 0,00</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div class="text-slate-400">Comparação vs Mês Anterior</div>
+              <div id="closingPrevCompare" class="mt-1 text-lg font-extrabold text-blue-400">0%</div>
+              <div id="closingPrevCompareHint" class="mt-0.5 text-[11px] text-slate-400">Despesas comparadas</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alertas de Orçamento por Categoria -->
+        <div id="budgetAlertsBox" class="hidden rounded-2xl border border-amber-500/30 bg-slate-900 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">🎯 Orçamento Mensal por Categoria</h3>
+            <span class="text-[11px] text-amber-300">Alertas em 80% e 100%</span>
+          </div>
+          <div id="dashboardBudgetBars" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+
+        <div id="advancedChartsGrid" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h3 class="mb-4 text-sm font-bold text-white">Receitas vs Despesas (Últimos 6 meses)</h3>
+            <div class="relative h-64 w-full"><canvas id="barChart"></canvas></div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h3 class="mb-4 text-sm font-bold text-white">Despesas por Categoria</h3>
+            <div class="relative flex h-64 w-full items-center justify-center">
+              <canvas id="doughnutChart"></canvas>
+              <span id="doughnutEmpty" class="hidden text-xs text-slate-400">Nenhuma despesa registrada ainda.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="advancedChartsLock" class="hidden rounded-2xl border border-amber-500/30 bg-slate-900 p-8 text-center">
+          <h3 class="text-lg font-bold text-white">Gráficos Avançados Bloqueados</h3>
+          <p class="mt-1 text-xs text-slate-400">Exclusivo do Plano Médio (R$ 29,99/mês).</p>
+          <button id="upgradeFromChartsBtn" type="button" class="mt-4 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-5 py-2.5 text-xs font-bold text-white">⚡ Solicitar Upgrade para Médio</button>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section id="panel-chat" class="app-panel hidden">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="flex h-[68vh] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 lg:col-span-2">
+            <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-3">
+              <div>
+                <div class="text-sm font-bold text-white">ZinPay Chat Inteligente</div>
+                <div id="voiceStatusText" class="text-[11px] text-emerald-400">Online • Envie mensagens naturais</div>
+              </div>
+            </div>
+            <div id="chatMessages" class="flex-1 space-y-3 overflow-y-auto p-4"></div>
+            <div class="flex gap-2 overflow-x-auto border-t border-slate-800 bg-slate-950/50 px-4 py-2">
+              <button type="button" data-quick="Gastei 50 no mercado" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">💸 Gastei 50 no mercado</button>
+              <button type="button" data-quick="Recebi 2000 de salário" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">💰 Recebi 2000</button>
+              <button type="button" data-quick="saldo" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">📊 Saldo</button>
+              <button type="button" data-quick="desfazer" class="quick-chip whitespace-nowrap rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-[11px] font-semibold text-slate-200">↩️ Desfazer</button>
+            </div>
+            <form id="chatForm" class="flex items-center gap-2 border-t border-slate-800 bg-slate-950 p-3">
+              <input id="chatInput" type="text" autocomplete="off" placeholder="Ex: Gastei 50 no mercado, saldo, desfazer..." class="flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500" />
+              <button id="voiceBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm font-bold text-slate-200">🎤</button>
+              <button type="submit" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-5 py-2.5 text-sm font-bold text-white">Enviar</button>
+            </form>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h3 class="mb-3 text-sm font-bold text-white">Últimos Lançamentos</h3>
+            <div id="chatRecentList" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSAÇÕES -->
+      <section id="panel-transactions" class="app-panel hidden space-y-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-bold text-white">Transações</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="importReceiptBtn" type="button" class="rounded-xl border border-blue-500/40 bg-blue-500/15 px-3 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500/25">📎 Ler Comprovante / Extrato</button>
+              <input id="importReceiptInput" type="file" accept="image/*,.pdf,.csv,.txt,.ofx" class="hidden" />
+              <button id="exportCsvBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700">⬇️ Exportar CSV</button>
+              <button id="clearAllTxBtn" type="button" class="rounded-xl border border-red-500/40 bg-red-500/15 px-3 py-2 text-xs font-bold text-red-300 hover:bg-red-500/25">🗑️ Apagar Tudo</button>
+              <button id="openAddTxModalBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white">+ Nova Transação</button>
+              <div class="relative">
+                <button id="txMoreMenuBtn" type="button" aria-label="Mais opções de transações" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-extrabold text-slate-200 hover:bg-slate-700">⋮</button>
+                <div id="txMoreMenu" class="hidden absolute right-0 z-20 mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl">
+                  <button id="txOpenHistoryBtn" type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">
+                    <span>📜 Histórico</span>
+                    <span id="txHistoryCountBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400">0</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input id="txSearchInput" type="text" placeholder="Buscar descrição..." class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white" />
+            <select id="txTypeFilter" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white">
+              <option value="all">Todos os Tipos</option><option value="income">Receitas</option><option value="expense">Despesas</option>
+            </select>
+            <select id="txCategoryFilter" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-white">
+              <option value="all">Todas as Categorias</option><option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option><option value="Salário/Receita">Salário/Receita</option><option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full min-w-[600px] text-left text-xs">
+              <thead class="bg-slate-950 text-[11px] uppercase text-slate-400">
+                <tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Descrição</th><th class="px-4 py-3">Categoria</th><th class="px-4 py-3 text-right">Valor</th><th class="px-4 py-3 text-center">Ação</th></tr>
+              </thead>
+              <tbody id="txTableBody" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARCELAS & CONTAS FIXAS -->
+      <section id="panel-installments" class="app-panel hidden space-y-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <h2 class="mb-3 text-base font-bold text-white">Adicionar Parcelamento</h2>
+            <form id="installmentForm" class="space-y-3">
+              <div>
+                <label class="mb-1 block text-xs font-semibold text-slate-300">Descrição da Compra *</label>
+                <input id="instDescInput" type="text" required placeholder="Ex: Notebook, Geladeira" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-300">Valor Total (R$) *</label>
+                  <input id="instTotalInput" type="number" step="0.01" min="1" required placeholder="1200.00" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-300">Parcelas *</label>
+                  <input id="instCountInput" type="number" min="2" max="60" value="6" required class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-300">1º Vencimento *</label>
+                  <input id="instFirstDateInput" type="date" required class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-slate-300">Categoria</label>
+                  <select id="instCategoryInput" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white">
+                    <option value="Outros">Outros</option><option value="Moradia">Moradia</option><option value="Alimentação">Alimentação</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-2.5 text-sm font-bold text-white shadow">Criar Parcelamento</button>
+            </form>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Compras Parceladas Ativas</h2>
+              <div class="flex items-center gap-2">
+                <span id="installmentsSummaryText" class="text-xs font-bold text-amber-300">R$ 0,00 em aberto</span>
+                <div class="relative">
+                  <button id="instMoreMenuBtn" type="button" aria-label="Mais opções de parcelas" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:bg-slate-700">⋮</button>
+                  <div id="instMoreMenu" class="hidden absolute right-0 z-20 mt-1.5 w-48 rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl">
+                    <button id="instOpenHistoryBtn" type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800">
+                      <span>📜 Histórico</span>
+                      <span id="installmentsHistoryBadge" class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">0</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filtros práticos em Parcelas -->
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-inst-filter="all" class="inst-filter-btn rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-200">Todas</button>
+              <button type="button" data-inst-filter="due_overdue" class="inst-filter-btn rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Vencendo / Atrasadas</button>
+              <button type="button" data-inst-filter="paid" class="inst-filter-btn rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700">Pagas</button>
+            </div>
+
+            <div id="installmentsList" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Contas Fixas Recorrentes -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">🔁 Contas Fixas Recorrentes</h2>
+              <p class="text-xs text-slate-400">Aluguel, internet, energia e assinaturas mensais — gere no mês com 1 clique.</p>
+            </div>
+            <button id="generateRecurringBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">⚡ Gerar Contas do Mês</button>
+          </div>
+          <form id="recurringForm" class="grid grid-cols-1 gap-3 sm:grid-cols-5">
+            <input id="recDescInput" type="text" required placeholder="Ex: Internet Fibra" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white sm:col-span-2" />
+            <input id="recAmountInput" type="number" step="0.01" min="0.01" required placeholder="Valor (R$)" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white" />
+            <select id="recCategoryInput" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white">
+              <option value="Moradia">Moradia</option><option value="Alimentação">Alimentação</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option><option value="Outros">Outros</option>
+            </select>
+            <div class="flex gap-2">
+              <input id="recDayInput" type="number" min="1" max="31" value="10" required class="w-20 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-white" title="Dia do vencimento" />
+              <button type="submit" class="flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-3 py-2 text-xs font-bold text-white">+ Adicionar</button>
+            </div>
+          </form>
+          <div id="recurringList" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <!-- METAS & ORÇAMENTOS -->
+      <section id="panel-goals" class="app-panel hidden space-y-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Nova Meta</h2>
+              <span id="goalsLimitBadge" class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">Ilimitado</span>
+            </div>
+            <form id="goalForm" class="space-y-3">
+              <input id="goalNameInput" type="text" required placeholder="Ex: Reserva de Emergência" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              <input id="goalTargetInput" type="number" step="0.01" min="1" required placeholder="Valor Alvo (R$)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              <input id="goalInitialInput" type="number" step="0.01" min="0" value="0" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />
+              <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 py-2.5 text-sm font-bold text-white">Criar Meta</button>
+            </form>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
+            <h2 class="mb-4 text-base font-bold text-white">Minhas Metas</h2>
+            <div id="goalsList" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
+          </div>
+        </div>
+
+        <!-- Orçamento Mensal por Categoria -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">🎯 Orçamento Mensal por Categoria</h2>
+              <p class="text-xs text-slate-400">Defina tetos de gastos e receba alertas automáticos em 80% e 100%.</p>
+            </div>
+            <form id="budgetForm" class="flex flex-wrap gap-2">
+              <select id="budgetCategoryInput" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white">
+                <option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Saúde">Saúde</option><option value="Outros">Outros</option>
+              </select>
+              <input id="budgetLimitInput" type="number" step="0.01" min="0" placeholder="Limite (R$)" class="w-32 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-white" />
+              <button type="submit" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-xs font-bold text-white">Salvar Teto</button>
+            </form>
+          </div>
+          <div id="budgetsList" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <!-- CONFIGURAÇÕES -->
+      <section id="panel-settings" class="app-panel hidden">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+            <h2 class="text-base font-bold text-white">Webhook, Porteiro & Siri (?cmd=...)</h2>
+            <input id="webhookUrlInput" type="url" placeholder="https://api.seusite.com/webhooks/zinpay" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-white" />
+            <div class="flex flex-wrap gap-2">
+              <button id="saveWebhookBtn" type="button" class="rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-4 py-2 text-xs font-bold text-white">Salvar Webhook</button>
+              <button id="copySiriUrlBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200">📋 Copiar URL Siri</button>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">
+              Gateway Porteiro: <code class="text-emerald-300">https://zinpay-porteiro.macedodanilo043.workers.dev</code>
+            </div>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+            <h2 class="text-base font-bold text-white">Backup & Restauração (JSON)</h2>
+            <div id="lastBackupLabel" class="text-xs text-slate-400">Último backup: ainda não realizado</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="exportJsonBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200">⬇️ Exportar Backup JSON</button>
+              <button id="importJsonBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300">⬆️ Importar JSON</button>
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-white">Notificações do Celular</div>
+                  <div id="notifPermissionStatus" class="text-[11px] text-slate-400">Status: não ativado</div>
+                </div>
+                <button id="enableNotificationsBtn" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25">🔔 Ativar</button>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                Sincronização na nuvem: <span id="cloudSyncStatus" class="font-semibold text-amber-300">Conectando...</span>
+              </div>
+            </div>
+            <button id="settingsLogoutBtn" type="button" class="rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2 text-xs font-bold text-red-300">Encerrar Sessão</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Firebase Cloud Bridge (zinpay-f45b0) + Porteiro Gateway Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const PORTEIRO_URL = "https://zinpay-porteiro.macedodanilo043.workers.dev";
+
+    let db = null;
+    let auth = null;
+    let cloudUser = null;
+    let unsubUserData = null;
+    let unsubPublic = null;
+    let cloudReadyPromise = null;
+
+    function updateCloudBadge(text, isOnline) {
+      const elBadge = document.getElementById('cloudSyncStatus');
+      if (!elBadge) return;
+      elBadge.textContent = text;
+      elBadge.className = isOnline ? 'font-semibold text-emerald-400' : 'font-semibold text-amber-300';
+    }
+
+    const defaultFirebaseConfig = {
+      apiKey: "AIzaSyBAZ6p3lhpWNJ3d-2ahBbsuOgJNm6w0v2A",
+      authDomain: "zinpay-f45b0.firebaseapp.com",
+      projectId: "zinpay-f45b0",
+      storageBucket: "zinpay-f45b0.firebasestorage.app",
+      messagingSenderId: "483594484710",
+      appId: "1:483594484710:web:c9a084068457491342b427"
+    };
+
+    async function initCloudBridge() {
+      try {
+        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+          ? JSON.parse(__firebase_config)
+          : defaultFirebaseConfig;
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        cloudUser = auth.currentUser;
+        if (!cloudUser) {
+          updateCloudBadge('Local (sem sessão nuvem)', false);
+          return;
+        }
+
+        updateCloudBadge('Conectado (Firebase ZinPay)', true);
+
+        const pubRef = doc(db, 'zinpay_public', 'config');
+        const pubSnap = await getDoc(pubRef);
+        if (pubSnap.exists() && window.__zpApplyCloudPublic) {
+          window.__zpApplyCloudPublic(pubSnap.data());
+        }
+        if (unsubPublic) unsubPublic();
+        unsubPublic = onSnapshot(pubRef, function (snap) {
+          if (snap.exists() && window.__zpApplyCloudPublic) {
+            window.__zpApplyCloudPublic(snap.data());
+          }
+        }, function () {});
+      } catch (err) {
+        updateCloudBadge('Local (offline)', false);
+      }
+    }
+
+    cloudReadyPromise = initCloudBridge();
+
+    window.__zpCloudWaitReady = function () { return cloudReadyPromise || Promise.resolve(); };
+
+    // Gateway helper: chama o Cloudflare Worker Porteiro com Bearer token do Firebase Auth
+    window.chamarPorteiro = async function (payload = {}) {
+      await window.__zpCloudWaitReady();
+      if (!auth || !auth.currentUser) {
+        throw new Error("Sessão Firebase não iniciada para o Porteiro.");
+      }
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(PORTEIRO_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Erro HTTP ${res.status}`);
+      }
+      return data;
+    };
+
+    window.__zpCloudSavePublic = async function (payload) {
+      await window.__zpCloudWaitReady();
+      if (!db || !cloudUser) return false;
+      try {
+        const pubRef = doc(db, 'zinpay_public', 'config');
+        await setDoc(pubRef, payload, { merge: true });
+        return true;
+      } catch (err) { return false; }
+    };
+
+    window.__zpCloudRefreshPublic = async function () {
+      await window.__zpCloudWaitReady();
+      if (!db || !cloudUser) return false;
+      try {
+        const pubRef = doc(db, 'zinpay_public', 'config');
+        const pubSnap = await getDoc(pubRef);
+        if (pubSnap.exists() && window.__zpApplyCloudPublic) {
+          window.__zpApplyCloudPublic(pubSnap.data());
+          return true;
+        }
+      } catch (err) {}
+      return false;
+    };
+
+    window.__zpCloudSaveUserData = async function (profileId, data) {
+      await window.__zpCloudWaitReady();
+      if (!db || !cloudUser || !profileId) return false;
+      try {
+        const userDocRef = doc(db, 'zinpay_profiles', profileId);
+        await setDoc(userDocRef, { data: JSON.stringify(data), updatedAt: Date.now() }, { merge: true });
+        return true;
+      } catch (err) { return false; }
+    };
+
+    window.__zpCloudSubscribeUserData = async function (profileId) {
+      await window.__zpCloudWaitReady();
+      if (unsubUserData) { unsubUserData(); unsubUserData = null; }
+      if (!db || !cloudUser || !profileId) return;
+      try {
+        const userDocRef = doc(db, 'zinpay_profiles', profileId);
+        const snap = await getDoc(userDocRef);
+        if (snap.exists() && snap.data() && snap.data().data && window.__zpApplyCloudUserData) {
+          window.__zpApplyCloudUserData(profileId, JSON.parse(snap.data().data));
+        }
+        unsubUserData = onSnapshot(userDocRef, function (docSnap) {
+          if (docSnap.exists() && docSnap.data() && docSnap.data().data && window.__zpApplyCloudUserData) {
+            window.__zpApplyCloudUserData(profileId, JSON.parse(docSnap.data().data));
+          }
+        }, function () {});
+      } catch (err) {}
+    };
+  </script>
+
+  <!-- App Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      const AUTH_KEY = 'zinpay_auth_v2';
+      const SESSION_KEY = 'zinpay_session_v2';
+      const SAVED_CREDS_KEY = 'zinpay_saved_login_v1';
+      const SETTINGS_KEY = 'zinpay_admin_settings_v2';
+      const DATA_PREFIX = 'zinpay_data_v2_';
+      const NOTIF_LOG_KEY = 'zinpay_notif_log_v1';
+      const SEEN_BROADCASTS_KEY = 'zinpay_seen_broadcasts_v1';
+      const PORTEIRO_URL = 'https://zinpay-porteiro.macedodanilo043.workers.dev';
+
+      const SESSION_TTL_MS = 10 * 60 * 1000;
+      const SESSION_GRACE_MS = 60 * 1000;
+      const ACTIVE_TX_LIMIT = 50;
+
+      const ADMIN_USER = 'Danilonilo@123';
+      const ADMIN_PASS = 'Danilonilo@123';
+      const CATEGORIES = ['Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Salário/Receita', 'Outros'];
+      const EXPENSE_CATEGORIES = ['Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Outros'];
+      const PLAN_PRESETS = [
+        { name: 'Básico', price: 14.99 },
+        { name: 'Médio', price: 29.99 }
+      ];
+
+      let authState = { users: [] };
+      let adminSettings = { pixKey: 'pix@zinpay.app', whatsapp: '5583999990000', gatewayUrl: '', broadcasts: [], auditLogs: [] };
+      let deletedUserIds = {};
+      let publicUpdatedAt = 0;
+      let dismissedBannerBroadcastId = null;
+      let broadcastReceipts = {};
+      let session = null;
+      let userData = createEmptyUserData();
+      let privacyMode = false;
+      let instFilterMode = 'all';
+      let otpCodeGenerated = '';
+      let otpVerifiedPhone = '';
+      let barChartInstance = null;
+      let doughnutChartInstance = null;
+      let modalOnConfirm = null;
+      let toastTimer = null;
+      let sessionWatchTimer = null;
+      let lastSessionTouch = 0;
+      let recognition = null;
+      let isListening = false;
+      let suppressCloudPush = false;
+      let lastBudgetAlertKey = '';
+
+      function el(id) { return document.getElementById(id); }
+      function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+      function normalizeContact(val) { return String(val || '').trim().toLowerCase(); }
+      function onlyDigits(val) { return String(val || '').replace(/\D/g, ''); }
+      function formatPhoneMask(val) {
+        const d = onlyDigits(val).slice(0, 13);
+        if (d.length > 11 && d.startsWith('55')) {
+          return '+55 ' + formatPhoneMask(d.slice(2));
+        }
+        const local = d.slice(0, 11);
+        if (local.length <= 2) return local ? '(' + local : '';
+        if (local.length <= 6) return '(' + local.slice(0, 2) + ') ' + local.slice(2);
+        if (local.length <= 10) return '(' + local.slice(0, 2) + ') ' + local.slice(2, 6) + '-' + local.slice(6);
+        return '(' + local.slice(0, 2) + ') ' + local.slice(2, 7) + '-' + local.slice(7);
+      }
+      function isValidPhone(val) {
+        const d = onlyDigits(val);
+        if (d.length >= 10 && d.length <= 11) return true;
+        if (d.length >= 12 && d.length <= 13 && d.startsWith('55')) return true;
+        return false;
+      }
+      function hashPass(str) {
+        const s = String(str || '');
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+      function todayISO() { return new Date().toISOString().split('T')[0]; }
+      function currentMonthISO() { return new Date().toISOString().slice(0, 7); }
+      function prevMonthISO() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0, 7);
+      }
+      function formatBRLRaw(val) {
+        try {
+          return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(val) || 0);
+        } catch (err) {
+          return 'R$ ' + (Number(val) || 0).toFixed(2).replace('.', ',');
+        }
+      }
+      function formatBRL(val) { return privacyMode ? 'R$ •••••' : formatBRLRaw(val); }
+      function formatDateBR(iso) {
+        if (!iso || typeof iso !== 'string' || !iso.includes('-')) return iso || '—';
+        const parts = iso.split('-');
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+      }
+      function escapeHTML(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function safeGetItem(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+      function safeSetItem(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+      function safeRemoveItem(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+      function copyTextSafe(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg || 'Copiado!');
+        } catch (err) { showToast(text, 'info'); }
+      }
+      function showToast(message, type) {
+        const t = el('toast');
+        if (!t) return;
+        const kind = type || 'success';
+        t.textContent = message;
+        t.className = 'fixed bottom-5 right-5 z-[100] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur transition-all ';
+        if (kind === 'error') t.className += 'border-red-500/40 bg-red-950/95 text-red-100';
+        else if (kind === 'info') t.className += 'border-blue-500/40 bg-blue-950/95 text-blue-100';
+        else t.className += 'border-emerald-500/40 bg-emerald-950/95 text-emerald-100';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3600);
+      }
+      function openModal(opts) {
+        el('modalTitle').textContent = opts.title || 'Confirmar';
+        el('modalMessage').textContent = opts.message || '';
+        el('modalBody').innerHTML = opts.bodyHTML || '';
+        el('modalConfirmBtn').textContent = opts.confirmText || 'Confirmar';
+        modalOnConfirm = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+        el('modalBackdrop').classList.remove('hidden');
+      }
+      function closeModal() {
+        el('modalBackdrop').classList.add('hidden');
+        modalOnConfirm = null;
+      }
+      function createEmptyUserData() {
+        return {
+          transactions: [],
+          transactionsHistory: [],
+          goals: [],
+          budgets: { 'Alimentação': 0, 'Moradia': 0, 'Transporte': 0, 'Lazer': 0, 'Saúde': 0, 'Outros': 0 },
+          recurringBills: [],
+          installments: [],
+          installmentsHistory: [],
+          webhookUrl: '',
+          lastBackupAt: '',
+          chat: [{
+            sender: 'bot',
+            text: 'Olá! Eu sou o **ZinPay**. Digite algo como *"Gastei 50 no mercado"*, *"saldo"* ou *"desfazer"*.',
+            time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          }]
+        };
+      }
+      function seedDefaultUsers() {
+        const hasOwner = authState.users.some(function (u) {
+          return u.isOwner || normalizeContact(u.contact) === 'dono@zinpay.app';
+        });
+        if (!hasOwner) {
+          authState.users.unshift({
+            id: 'personal_owner',
+            name: 'Conta Pessoal ZinPay',
+            contact: 'dono@zinpay.app',
+            phone: '(83) 99999-0000',
+            passwordHash: hashPass('dono123'),
+            status: 'active',
+            plan: 'Médio',
+            monthlyValue: 29.99,
+            expiresAt: '2099-12-31',
+            isOwner: true,
+            updatedAt: 0
+          });
+        }
+      }
+      function loadDeletedUserIds() {
+        try {
+          const raw = safeGetItem('zinpay_deleted_users_v1');
+          const parsed = raw ? JSON.parse(raw) : {};
+          deletedUserIds = (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (err) { deletedUserIds = {}; }
+      }
+      function saveDeletedUserIds() { safeSetItem('zinpay_deleted_users_v1', JSON.stringify(deletedUserIds)); }
+
+      function mergeUsersById(localUsers, cloudUsers, cloudDeleted) {
+        const tombstones = Object.assign({}, deletedUserIds || {}, cloudDeleted || {});
+        const map = new Map();
+        (localUsers || []).forEach(function (u) {
+          if (!u || !u.id || u.isOwner) return;
+          const delTs = Number(tombstones[u.id]) || 0;
+          const uTs = Number(u.updatedAt) || 0;
+          if (delTs > 0 && delTs >= uTs) return;
+          map.set(u.id, u);
+        });
+        (cloudUsers || []).forEach(function (u) {
+          if (!u || !u.id || u.isOwner) return;
+          const delTs = Number(tombstones[u.id]) || 0;
+          const uTs = Number(u.updatedAt) || 0;
+          if (delTs > 0 && delTs >= uTs) { map.delete(u.id); return; }
+          const prev = map.get(u.id);
+          if (!prev || uTs >= (Number(prev.updatedAt) || 0)) {
+            map.set(u.id, Object.assign({}, prev || {}, u));
+          }
+        });
+        deletedUserIds = tombstones;
+        saveDeletedUserIds();
+        const merged = Array.from(map.values());
+        const owner = (localUsers || []).find(function (u) { return u && u.isOwner; }) ||
+                      (cloudUsers || []).find(function (u) { return u && u.isOwner; });
+        if (owner) merged.unshift(owner);
+        return merged;
+      }
+
+      function mergeBroadcasts(localList, cloudList) {
+        const map = new Map();
+        (cloudList || []).forEach(function (b) { if (b && b.id) map.set(b.id, b); });
+        (localList || []).forEach(function (b) { if (b && b.id && !map.has(b.id)) map.set(b.id, b); });
+        return Array.from(map.values())
+          .sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); })
+          .slice(0, 50);
+      }
+
+      function mergeAuditLogs(localList, cloudList) {
+        const map = new Map();
+        (cloudList || []).forEach(function (l) { if (l && l.id) map.set(l.id, l); });
+        (localList || []).forEach(function (l) { if (l && l.id && !map.has(l.id)) map.set(l.id, l); });
+        return Array.from(map.values())
+          .sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); })
+          .slice(0, 100);
+      }
+
+      function pushAuditLog(actionText) {
+        if (!Array.isArray(adminSettings.auditLogs)) adminSettings.auditLogs = [];
+        adminSettings.auditLogs.unshift({ id: 'aud_' + uid(), actor: ADMIN_USER, text: actionText, at: Date.now() });
+        if (adminSettings.auditLogs.length > 100) adminSettings.auditLogs = adminSettings.auditLogs.slice(0, 100);
+      }
+
+      function saveSession() {
+        if (session) {
+          const now = Date.now();
+          lastSessionTouch = now;
+          safeSetItem(SESSION_KEY, JSON.stringify(Object.assign({}, session, { expiresAt: now + SESSION_TTL_MS })));
+        } else {
+          lastSessionTouch = 0;
+          safeRemoveItem(SESSION_KEY);
+        }
+      }
+      function touchSession() {
+        if (!session) return;
+        const now = Date.now();
+        if (now - lastSessionTouch < SESSION_GRACE_MS) return;
+        lastSessionTouch = now;
+        saveSession();
+      }
+      function startSessionWatcher() {
+        if (sessionWatchTimer) clearInterval(sessionWatchTimer);
+        sessionWatchTimer = setInterval(function () {
+          try {
+            if (!session) return;
+            const raw = safeGetItem(SESSION_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.expiresAt && Date.now() > parsed.expiresAt) {
+              session = null;
+              safeRemoveItem(SESSION_KEY);
+              renderScreen();
+              showToast('Sessão expirada após 10 minutos de inatividade.', 'info');
+            }
+          } catch (err) {}
+        }, 30000);
+      }
+      function loadSavedCredentials() {
+        try {
+          const raw = safeGetItem(SAVED_CREDS_KEY);
+          if (!raw) return;
+          const creds = JSON.parse(raw);
+          if (creds && creds.identifier && creds.password) {
+            el('loginIdentifier').value = creds.identifier;
+            el('loginPassword').value = creds.password;
+            el('rememberMeCheckbox').checked = true;
+          }
+        } catch (err) {}
+      }
+      function persistCredentialsIfChecked(identifier, password) {
+        if (el('rememberMeCheckbox') && el('rememberMeCheckbox').checked) {
+          safeSetItem(SAVED_CREDS_KEY, JSON.stringify({ identifier: identifier, password: password }));
+        } else {
+          safeRemoveItem(SAVED_CREDS_KEY);
+        }
+      }
+      function enforceTransactionsLimit() {
+        if (!Array.isArray(userData.transactions)) userData.transactions = [];
+        if (!Array.isArray(userData.transactionsHistory)) userData.transactionsHistory = [];
+        if (userData.transactions.length > ACTIVE_TX_LIMIT) {
+          const overflow = userData.transactions.slice(ACTIVE_TX_LIMIT);
+          userData.transactions = userData.transactions.slice(0, ACTIVE_TX_LIMIT);
+          userData.transactionsHistory = overflow.concat(userData.transactionsHistory);
+        }
+      }
+      function archiveCompletedInstallments() {
+        if (!Array.isArray(userData.installments)) userData.installments = [];
+        if (!Array.isArray(userData.installmentsHistory)) userData.installmentsHistory = [];
+        const stillActive = [];
+        userData.installments.forEach(function (plan) {
+          const schedule = Array.isArray(plan.schedule) ? plan.schedule : [];
+          const allPaid = schedule.length > 0 && schedule.every(function (it) { return !!it.paid; });
+          if (allPaid) userData.installmentsHistory.unshift(Object.assign({}, plan, { completedAt: plan.completedAt || todayISO() }));
+          else stillActive.push(plan);
+        });
+        userData.installments = stillActive;
+      }
+
+      function buildPublicPayload() {
+        return {
+          users: authState.users,
+          deletedUsers: deletedUserIds,
+          broadcastReceipts: broadcastReceipts,
+          settings: {
+            pixKey: adminSettings.pixKey,
+            whatsapp: adminSettings.whatsapp,
+            gatewayUrl: adminSettings.gatewayUrl || '',
+            broadcasts: adminSettings.broadcasts || [],
+            auditLogs: adminSettings.auditLogs || []
+          },
+          updatedAt: publicUpdatedAt
+        };
+      }
+
+      function saveAuthState() {
+        publicUpdatedAt = Date.now();
+        safeSetItem(AUTH_KEY, JSON.stringify(authState));
+        saveDeletedUserIds();
+        if (!suppressCloudPush && typeof window.__zpCloudSavePublic === 'function') {
+          window.__zpCloudSavePublic(buildPublicPayload());
+        }
+      }
+      function saveAdminSettings() {
+        publicUpdatedAt = Date.now();
+        safeSetItem(SETTINGS_KEY, JSON.stringify(adminSettings));
+        if (!suppressCloudPush && typeof window.__zpCloudSavePublic === 'function') {
+          window.__zpCloudSavePublic(buildPublicPayload());
+        }
+      }
+
+      function loadState() {
+        loadDeletedUserIds();
+        try {
+          const rawAuth = safeGetItem(AUTH_KEY);
+          if (rawAuth) {
+            const parsed = JSON.parse(rawAuth);
+            if (parsed && Array.isArray(parsed.users)) authState = parsed;
+          }
+        } catch (err) {}
+        seedDefaultUsers();
+        safeSetItem(AUTH_KEY, JSON.stringify(authState));
+
+        try {
+          const rawSettings = safeGetItem(SETTINGS_KEY);
+          if (rawSettings) {
+            const s = JSON.parse(rawSettings);
+            if (s) {
+              adminSettings = {
+                pixKey: s.pixKey || 'pix@zinpay.app',
+                whatsapp: s.whatsapp || '5583999990000',
+                gatewayUrl: s.gatewayUrl || '',
+                broadcasts: Array.isArray(s.broadcasts) ? s.broadcasts : [],
+                auditLogs: Array.isArray(s.auditLogs) ? s.auditLogs : []
+              };
+            }
+          }
+        } catch (err) {}
+
+        try {
+          const rawSess = safeGetItem(SESSION_KEY);
+          const parsedSess = rawSess ? JSON.parse(rawSess) : null;
+          if (parsedSess && parsedSess.expiresAt && Date.now() > parsedSess.expiresAt) {
+            safeRemoveItem(SESSION_KEY);
+            session = null;
+          } else { session = parsedSess; }
+        } catch (err) { session = null; }
+      }
+
+      function loadUserData(userId) {
+        const fallback = createEmptyUserData();
+        try {
+          const raw = safeGetItem(DATA_PREFIX + userId);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            userData = Object.assign(fallback, parsed || {});
+            userData.budgets = Object.assign(fallback.budgets, (parsed && parsed.budgets) || {});
+            userData.recurringBills = Array.isArray(parsed && parsed.recurringBills) ? parsed.recurringBills : [];
+          } else { userData = fallback; }
+        } catch (err) { userData = fallback; }
+        enforceTransactionsLimit();
+        archiveCompletedInstallments();
+      }
+
+      function saveUserData() {
+        if (!session || !session.userId) return;
+        enforceTransactionsLimit();
+        archiveCompletedInstallments();
+        safeSetItem(DATA_PREFIX + session.userId, JSON.stringify(userData));
+        if (!suppressCloudPush && typeof window.__zpCloudSaveUserData === 'function') {
+          window.__zpCloudSaveUserData(session.userId, userData);
+        }
+      }
+
+      window.__zpApplyCloudPublic = function (payload) {
+        if (!payload) return;
+        suppressCloudPush = true;
+        try {
+          loadDeletedUserIds();
+          if (payload.deletedUsers && typeof payload.deletedUsers === 'object') {
+            Object.keys(payload.deletedUsers).forEach(function (uidKey) {
+              const prevTs = Number(deletedUserIds[uidKey]) || 0;
+              const nextTs = Number(payload.deletedUsers[uidKey]) || 0;
+              if (nextTs > prevTs) deletedUserIds[uidKey] = nextTs;
+            });
+            saveDeletedUserIds();
+          }
+          if (payload.broadcastReceipts && typeof payload.broadcastReceipts === 'object') {
+            broadcastReceipts = Object.assign({}, broadcastReceipts, payload.broadcastReceipts);
+          }
+          if (Array.isArray(payload.users)) {
+            authState.users = mergeUsersById(authState.users, payload.users, deletedUserIds);
+            seedDefaultUsers();
+            safeSetItem(AUTH_KEY, JSON.stringify(authState));
+          }
+          if (payload.settings) {
+            adminSettings = {
+              pixKey: payload.settings.pixKey || adminSettings.pixKey,
+              whatsapp: onlyDigits(payload.settings.whatsapp) || adminSettings.whatsapp,
+              gatewayUrl: typeof payload.settings.gatewayUrl === 'string' ? payload.settings.gatewayUrl : adminSettings.gatewayUrl,
+              broadcasts: mergeBroadcasts(adminSettings.broadcasts || [], payload.settings.broadcasts || []),
+              auditLogs: mergeAuditLogs(adminSettings.auditLogs || [], payload.settings.auditLogs || [])
+            };
+            safeSetItem(SETTINGS_KEY, JSON.stringify(adminSettings));
+          }
+        } finally { suppressCloudPush = false; }
+
+        if (session && session.role !== 'admin') {
+          const stillExists = authState.users.find(function (u) { return u.id === session.userId; });
+          if (!stillExists || stillExists.status === 'blocked') {
+            session = null; saveSession(); renderScreen();
+            showToast('Sua conta foi removida ou bloqueada pelo administrador.', 'error');
+            return;
+          }
+        }
+        if (session && session.role === 'admin' && session.viewMode === 'admin') renderAdminPanel();
+        if (session && !el('pendingScreen').classList.contains('hidden')) {
+          const curU = getCurrentUser();
+          if (curU) renderPendingScreen(curU);
+          renderScreen();
+        }
+        if (session && !el('appScreen').classList.contains('hidden')) processIncomingBroadcasts(true);
+      };
+
+      window.__zpApplyCloudUserData = function (profileId, parsed) {
+        if (!session || session.userId !== profileId || !parsed) return;
+        suppressCloudPush = true;
+        try {
+          userData = Object.assign(createEmptyUserData(), parsed);
+          enforceTransactionsLimit();
+          archiveCompletedInstallments();
+          safeSetItem(DATA_PREFIX + profileId, JSON.stringify(userData));
+        } finally { suppressCloudPush = false; }
+        refreshAllFinancialUI();
+        checkInstallmentAlerts(false);
+        processIncomingBroadcasts(false);
+      };
+
+      function getCurrentUser() {
+        if (!session) return null;
+        return authState.users.find(function (u) { return u.id === session.userId; }) || null;
+      }
+      function isMedioOrHigher() {
+        if (!session) return false;
+        if (session.role === 'admin') return true;
+        const user = getCurrentUser();
+        if (!user) return false;
+        if (user.isOwner || normalizeContact(user.contact) === 'dono@zinpay.app') return true;
+        const plan = String(user.plan || '').toLowerCase();
+        return plan === 'médio' || plan === 'medio' || plan === 'ilimitado';
+      }
+      function hasFeature(feature) {
+        if (isMedioOrHigher()) return true;
+        return ['unlimited_goals', 'voice', 'advanced_charts', 'backup', 'webhook', 'history', 'alerts', 'notifications'].indexOf(feature) === -1;
+      }
+      function showUpgradeModal(featureLabel) {
+        openModal({ title: '🔒 Recurso do Plano Médio', message: featureLabel + ' é exclusivo do Plano Médio (R$ 29,99/mês).', confirmText: 'Entendi' });
+      }
+      function updatePlanLocksUI() {
+        const badgeEl = el('goalsLimitBadge');
+        if (!badgeEl) return;
+        if (isMedioOrHigher()) {
+          badgeEl.textContent = 'Ilimitado';
+          badgeEl.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300';
+        } else {
+          badgeEl.textContent = (userData.goals || []).length + '/2 metas (Básico)';
+          badgeEl.className = 'rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300';
+        }
+      }
+
+      function hideAllScreens() {
+        ['landingScreen', 'authScreen', 'pendingScreen', 'adminScreen', 'appScreen'].forEach(function (id) {
+          const node = el(id);
+          if (!node) return;
+          node.classList.add('hidden');
+          node.classList.remove('flex');
+        });
+      }
+      function showLandingScreen() { hideAllScreens(); el('landingScreen').classList.remove('hidden'); el('landingScreen').classList.add('flex'); }
+      function showAuthScreen(mode) { hideAllScreens(); el('authScreen').classList.remove('hidden'); el('authScreen').classList.add('flex'); switchAuthTab(mode || 'login'); loadSavedCredentials(); }
+      function setAuthBanner(msg, type) {
+        const b = el('authBanner');
+        if (!msg) { b.classList.add('hidden'); b.textContent = ''; return; }
+        b.textContent = msg;
+        b.className = 'mb-4 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ' + (type === 'warn' ? 'border-amber-500/40 bg-amber-500/15 text-amber-200' : 'border-red-500/40 bg-red-500/15 text-red-200');
+      }
+      function switchAuthTab(mode) {
+        setAuthBanner('');
+        const isLogin = mode === 'login';
+        el('loginForm').classList.toggle('hidden', !isLogin);
+        el('signupForm').classList.toggle('hidden', isLogin);
+        el('tabLoginBtn').className = isLogin ? 'rounded-xl bg-gradient-to-r from-emerald-600 to-blue-600 py-2.5 text-sm font-semibold text-white shadow transition' : 'rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white';
+        el('tabSignupBtn').className = !isLogin ? 'rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 py-2.5 text-sm font-semibold text-white shadow transition' : 'rounded-xl py-2.5 text-sm font-semibold text-slate-400 transition hover:text-white';
+      }
+
+      async function handleLogin(e) {
+        e.preventDefault();
+        setAuthBanner('');
+        const rawId = (el('loginIdentifier').value || '').trim();
+        const rawPass = (el('loginPassword').value || '').trim();
+        if (!rawId || !rawPass) { setAuthBanner('Preencha usuário/e-mail e senha.', 'error'); return; }
+        if (rawId.toLowerCase() === ADMIN_USER.toLowerCase() && rawPass === ADMIN_PASS) {
+          persistCredentialsIfChecked(rawId, rawPass);
+          session = { role: 'admin', userId: 'personal_owner', viewMode: 'admin' };
+          saveSession(); renderScreen(); showToast('Bem-vindo ao Painel Admin do ZinPay!');
+          return;
+        }
+        loadState();
+        if (typeof window.__zpCloudRefreshPublic === 'function') await window.__zpCloudRefreshPublic();
+        const passHash = hashPass(rawPass);
+        const normalizedId = normalizeContact(rawId);
+        const digitsId = onlyDigits(rawId);
+        const user = authState.users.find(function (u) {
+          const c = normalizeContact(u.contact);
+          return c === normalizedId || (digitsId.length >= 6 && (onlyDigits(c) === digitsId || onlyDigits(u.phone) === digitsId));
+        });
+        if (!user || user.passwordHash !== passHash) { setAuthBanner('Usuário ou senha incorretos.', 'error'); return; }
+        if (user.status === 'blocked') { setAuthBanner('Sua conta está BLOQUEADA.', 'error'); return; }
+        persistCredentialsIfChecked(rawId, rawPass);
+        session = { role: user.isOwner ? 'admin' : 'user', userId: user.id, viewMode: 'user' };
+        saveSession(); renderScreen();
+      }
+
+      async function handleSignup(e) {
+        e.preventDefault();
+        setAuthBanner('');
+        const name = (el('regName').value || '').trim();
+        const contact = (el('regContact').value || '').trim();
+        const phone = (el('regPhone').value || '').trim();
+        const phoneDigits = onlyDigits(phone);
+        const normalizedContact = normalizeContact(contact);
+        const pass = (el('regPassword').value || '').trim();
+
+        if (!name || !normalizedContact || pass.length < 4) { setAuthBanner('Preencha todos os campos corretamente.', 'error'); return; }
+        if (!isValidPhone(phone)) { setAuthBanner('Informe um celular válido com DDD/DDI (ex: (83) 99999-0000).', 'error'); el('regPhone').focus(); return; }
+
+        if (typeof window.__zpCloudRefreshPublic === 'function') await window.__zpCloudRefreshPublic();
+
+        const existsContact = authState.users.some(function (u) { return normalizeContact(u.contact) === normalizedContact; });
+        if (existsContact) { setAuthBanner('Já existe uma conta com este e-mail/contato.', 'error'); return; }
+
+        const existsPhone = authState.users.some(function (u) {
+          const p = onlyDigits(u.phone);
+          return p && (p === phoneDigits || p.slice(-11) === phoneDigits.slice(-11));
+        });
+        if (existsPhone) { setAuthBanner('Este número de celular já está cadastrado em outra conta.', 'error'); return; }
+
+        const otpInputVal = (el('regOtpInput') && el('regOtpInput').value || '').trim();
+        const otpVerified = (otpVerifiedPhone === phoneDigits && phoneDigits.length > 0) || (otpCodeGenerated && otpInputVal === otpCodeGenerated);
+
+        const newUser = {
+          id: 'usr_' + uid(),
+          name: name,
+          contact: normalizedContact,
+          phone: formatPhoneMask(phoneDigits),
+          phoneVerified: !!otpVerified,
+          passwordHash: hashPass(pass),
+          status: 'pending',
+          plan: 'A definir pelo admin',
+          monthlyValue: 0,
+          expiresAt: '',
+          isOwner: false,
+          updatedAt: Date.now()
+        };
+        authState.users.unshift(newUser);
+        saveAuthState();
+        if (typeof window.__zpCloudSavePublic === 'function') await window.__zpCloudSavePublic(buildPublicPayload());
+        el('signupForm').reset();
+        otpCodeGenerated = '';
+        otpVerifiedPhone = '';
+        el('otpBox').classList.add('hidden');
+        el('otpStatusText').textContent = 'DDD/DDI obrigatório, bloqueio de duplicidade e OTP opcional.';
+        session = { role: 'user', userId: newUser.id, viewMode: 'user' };
+        saveSession(); renderScreen();
+        showToast('Cadastro criado e sincronizado na nuvem!');
+      }
+
+      // ==================== NOTIFICAÇÕES & BROADCASTS ====================
+      function updateNotificationStatusUI() {
+        const st = el('notifPermissionStatus');
+        if (!st) return;
+        if (typeof Notification === 'undefined') { st.textContent = 'Status: não suportado neste navegador'; return; }
+        if (Notification.permission === 'granted') st.textContent = 'Status: ativado no celular/navegador';
+        else if (Notification.permission === 'denied') st.textContent = 'Status: bloqueado nas configurações';
+        else st.textContent = 'Status: clique em Ativar para permitir';
+      }
+      function sendDeviceNotification(title, body, tag) {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(title, { body: body, tag: tag || 'zinpay-due' });
+          }
+        } catch (err) {}
+      }
+      function getSeenBroadcastIds() {
+        if (!session || !session.userId) return [];
+        try {
+          const raw = safeGetItem(SEEN_BROADCASTS_KEY);
+          const map = raw ? JSON.parse(raw) : {};
+          return Array.isArray(map[session.userId]) ? map[session.userId] : [];
+        } catch (err) { return []; }
+      }
+      function markAllBroadcastsAsSeen() {
+        if (!session || !session.userId) return;
+        const user = getCurrentUser();
+        const ids = (adminSettings.broadcasts || []).filter(function (b) { return isBroadcastForUser(b, user); }).map(function (b) { return b.id; });
+        try {
+          const raw = safeGetItem(SEEN_BROADCASTS_KEY);
+          const map = raw ? JSON.parse(raw) : {};
+          map[session.userId] = ids;
+          safeSetItem(SEEN_BROADCASTS_KEY, JSON.stringify(map));
+        } catch (err) {}
+        updateUnreadBadgeUI();
+      }
+      function isBroadcastForUser(b, user) {
+        if (!b || !user) return false;
+        if (b.target === 'all') return true;
+        if (b.target === 'active') return user.status === 'active' || user.isOwner;
+        return b.target === user.id;
+      }
+      function formatBroadcastTargetLabel(target) {
+        if (target === 'all') return 'Todos os usuários';
+        if (target === 'active') return 'Apenas ativos';
+        const u = authState.users.find(function (item) { return item.id === target; });
+        return u ? u.name : target;
+      }
+      function updateUnreadBadgeUI() {
+        const badge = el('notifUnreadBadge');
+        if (!badge) return;
+        const user = getCurrentUser();
+        if (!user) { badge.classList.add('hidden'); return; }
+        const seen = new Set(getSeenBroadcastIds());
+        const unread = (adminSettings.broadcasts || []).filter(function (b) { return isBroadcastForUser(b, user) && !seen.has(b.id); }).length;
+        if (unread > 0) { badge.textContent = String(unread); badge.classList.remove('hidden'); }
+        else badge.classList.add('hidden');
+      }
+      function processIncomingBroadcasts(allowPush) {
+        const user = getCurrentUser();
+        if (!user) return;
+        const myBroadcasts = (adminSettings.broadcasts || []).filter(function (b) { return isBroadcastForUser(b, user); });
+        updateUnreadBadgeUI();
+        const latest = myBroadcasts[0];
+        const banner = el('appBroadcastBanner');
+        if (banner) {
+          if (latest && latest.id !== dismissedBannerBroadcastId) {
+            el('appBroadcastBannerTitle').textContent = latest.title;
+            el('appBroadcastBannerText').textContent = latest.text;
+            banner.classList.remove('hidden');
+          } else banner.classList.add('hidden');
+        }
+        if (!allowPush || !myBroadcasts.length) return;
+        let log = {};
+        try { log = JSON.parse(safeGetItem(NOTIF_LOG_KEY) || '{}'); } catch (err) { log = {}; }
+        let addedChat = false;
+        myBroadcasts.slice().reverse().forEach(function (b) {
+          const key = 'bc_' + user.id + '_' + b.id;
+          if (log[key]) return;
+          log[key] = true;
+          addedChat = true;
+          userData.chat.push({
+            sender: 'bot',
+            text: '📢 **' + b.title + '**: ' + b.text + (b.sendSms ? ' *(SMS enviado para ' + (user.phone || 'seu celular') + ')*' : ''),
+            time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          });
+          sendDeviceNotification('ZinPay — ' + b.title, b.text, key);
+        });
+        if (addedChat) { safeSetItem(NOTIF_LOG_KEY, JSON.stringify(log)); saveUserData(); renderChat(); }
+      }
+
+      function getBroadcastReceipt(broadcastId, userId) {
+        return (broadcastReceipts[broadcastId] && broadcastReceipts[broadcastId][userId]) || null;
+      }
+      function exportUserBackupJSON() {
+        userData.lastBackupAt = new Date().toISOString();
+        saveUserData();
+        updateLastBackupLabel();
+        const blob = new Blob([JSON.stringify(userData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'zinpay_backup_' + todayISO() + '.json';
+        a.click();
+      }
+      function updateLastBackupLabel() {
+        const node = el('lastBackupLabel');
+        if (!node) return;
+        if (userData.lastBackupAt) {
+          node.textContent = 'Último backup: ' + new Date(userData.lastBackupAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+        } else { node.textContent = 'Último backup: ainda não realizado'; }
+      }
+
+      function openBroadcastConfirmModal(broadcastId) {
+        const user = getCurrentUser();
+        const b = (adminSettings.broadcasts || []).find(function (item) { return item.id === broadcastId; });
+        if (!user || !b) return;
+        const existing = getBroadcastReceipt(b.id, user.id);
+        const dt = new Date(b.createdAt || Date.now()).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+        const bodyHTML =
+          '<div class="rounded-xl border border-violet-500/30 bg-slate-950/70 p-3.5 text-xs space-y-1.5">' +
+            '<div class="flex items-center justify-between gap-2"><strong class="text-sm text-white">' + escapeHTML(b.title) + '</strong><span class="text-[10px] text-slate-400">' + escapeHTML(dt) + '</span></div>' +
+            '<p class="text-slate-300 leading-relaxed">' + escapeHTML(b.text) + '</p>' +
+          '</div>' +
+          (existing ? '<div class="rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 text-xs text-emerald-200">✅ Confirmado em ' + escapeHTML(new Date(existing.confirmedAt).toLocaleString('pt-BR')) + '</div>' : '') +
+          '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs">' +
+            '<span class="text-amber-200 font-medium">Faça seu backup antes de atualizar:</span>' +
+            '<button id="modalBackupNowBtn" type="button" class="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-amber-400">⬇️ Exportar Backup JSON agora</button>' +
+          '</div>' +
+          '<label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-xs text-slate-200 select-none">' +
+            '<input id="confirmReadCheck" type="checkbox" ' + (existing ? 'checked' : '') + ' class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />' +
+            '<span>Confirmo que <strong>li e entendi</strong> esta atualização.</span>' +
+          '</label>' +
+          '<label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-xs text-slate-200 select-none">' +
+            '<input id="confirmBackupCheck" type="checkbox" ' + (existing && existing.backupConfirmed ? 'checked' : '') + ' class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500" />' +
+            '<span>Confirmo que <strong>já fiz o backup</strong> de todos os meus dados para não perder nada.</span>' +
+          '</label>';
+
+        openModal({
+          title: '✅ Confirmar Leitura e Backup',
+          message: 'Para concluir este aviso, marque as duas confirmações abaixo.',
+          bodyHTML: bodyHTML,
+          confirmText: 'Confirmar que vi e fiz backup',
+          onConfirm: async function () {
+            const readOk = !!(el('confirmReadCheck') && el('confirmReadCheck').checked);
+            const backupOk = !!(el('confirmBackupCheck') && el('confirmBackupCheck').checked);
+            if (!readOk || !backupOk) { showToast('Marque a leitura e a confirmação de backup para continuar.', 'error'); return false; }
+            if (!broadcastReceipts[b.id]) broadcastReceipts[b.id] = {};
+            broadcastReceipts[b.id][user.id] = { userId: user.id, name: user.name, phone: user.phone || '', confirmedAt: Date.now(), backupConfirmed: true };
+            markAllBroadcastsAsSeen();
+            publicUpdatedAt = Date.now();
+            if (typeof window.__zpCloudSavePublic === 'function') await window.__zpCloudSavePublic(buildPublicPayload());
+            showToast('Leitura e backup confirmados!');
+            return true;
+          }
+        });
+        setTimeout(function () {
+          const bBtn = el('modalBackupNowBtn');
+          if (bBtn) bBtn.addEventListener('click', function () {
+            exportUserBackupJSON();
+            const cb = el('confirmBackupCheck');
+            if (cb) cb.checked = true;
+            showToast('Backup JSON exportado!');
+          });
+        }, 0);
+      }
+      window.__zpOpenBroadcastConfirm = openBroadcastConfirmModal;
+
+      function openNotificationsModal() {
+        const user = getCurrentUser();
+        if (!user) return;
+        const myBroadcasts = (adminSettings.broadcasts || []).filter(function (b) { return isBroadcastForUser(b, user); });
+        const bodyHTML = myBroadcasts.length
+          ? '<div class="max-h-72 space-y-2.5 overflow-y-auto">' + myBroadcasts.map(function (b) {
+              const dt = new Date(b.createdAt || Date.now()).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+              const receipt = getBroadcastReceipt(b.id, user.id);
+              return '<div class="rounded-xl border border-violet-500/30 bg-slate-950/70 p-3 text-xs space-y-1.5">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-white">' + escapeHTML(b.title) + '</strong><span class="text-[10px] text-slate-400">' + escapeHTML(dt) + '</span></div>' +
+                '<p class="text-slate-300 leading-relaxed">' + escapeHTML(b.text) + '</p>' +
+                '<div class="flex flex-wrap items-center justify-between gap-2 pt-1">' +
+                  '<span class="rounded-full ' + (receipt ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200') + ' px-2 py-0.5 text-[10px] font-bold">' + (receipt ? '✅ Confirmado + Backup' : 'Aguardando confirmação') + '</span>' +
+                  '<button type="button" onclick="window.__zpOpenBroadcastConfirm(\'' + b.id + '\')" class="rounded-lg bg-gradient-to-r from-emerald-500 to-blue-600 px-2.5 py-1 text-[10px] font-bold text-white">' + (receipt ? 'Ver Confirmação' : 'Confirmar Leitura e Backup') + '</button>' +
+                '</div>' +
+              '</div>';
+            }).join('') + '</div>'
+          : '<div class="rounded-xl border border-slate-800 p-5 text-center text-xs text-slate-400">Nenhuma atualização recebida da administradora ainda.</div>';
+        openModal({ title: '🔔 Notificações e Atualizações', message: 'Toque em uma notificação para confirmar que leu e que já fez o backup.', bodyHTML: bodyHTML, confirmText: 'Fechar' });
+      }
+
+      function checkInstallmentAlerts(allowPushChat) {
+        const today = todayISO();
+        let dueCount = 0;
+        const dueItems = [];
+        (userData.installments || []).forEach(function (plan) {
+          (plan.schedule || []).forEach(function (it) {
+            if (!it.paid && it.dueDate <= today) { dueCount++; dueItems.push({ plan: plan, item: it }); }
+          });
+        });
+        const banner = el('dueInstallmentsBanner');
+        if (banner) {
+          if (dueCount > 0) { el('dueInstallmentsText').textContent = '⚠️ Você tem ' + dueCount + ' parcela(s) vencendo hoje ou atrasada(s)!'; banner.classList.remove('hidden'); }
+          else banner.classList.add('hidden');
+        }
+        if (!allowPushChat || !dueItems.length) return;
+        let log = {};
+        try { log = JSON.parse(safeGetItem(NOTIF_LOG_KEY) || '{}'); } catch (err) { log = {}; }
+        let addedAny = false;
+        dueItems.forEach(function (entry) {
+          const key = (session ? session.userId : 'u') + '_' + entry.item.id + '_' + today;
+          if (log[key]) return;
+          log[key] = true; addedAny = true;
+          userData.chat.push({ sender: 'bot', text: '⚠️ Parcela vencendo: **' + entry.plan.desc + '** (' + entry.item.number + '/' + entry.plan.count + ') — **' + formatBRLRaw(entry.item.amount) + '**.', time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
+          sendDeviceNotification('ZinPay — Parcela vencendo', entry.plan.desc + ' (' + entry.item.number + '/' + entry.plan.count + ')', key);
+        });
+        if (addedAny) { safeSetItem(NOTIF_LOG_KEY, JSON.stringify(log)); saveUserData(); renderChat(); }
+      }
+
+      function logout() { session = null; saveSession(); showLandingScreen(); }
+
+      // ==================== PENDING & ADMIN ====================
+      function renderPendingScreen(user) {
+        if (typeof window.__zpCloudRefreshPublic === 'function' && !window.__zpPendingRefreshing) {
+          window.__zpPendingRefreshing = true;
+          window.__zpCloudRefreshPublic().finally(function () { window.__zpPendingRefreshing = false; });
+        }
+        const isExpired = user.status === 'active' && user.expiresAt && user.expiresAt < todayISO();
+        el('pendingStatusBadge').textContent = isExpired ? 'Plano Expirado' : 'Pendente de Ativação';
+        el('pendingTitle').textContent = isExpired ? 'Renove seu plano ZinPay' : 'Ative sua conta ZinPay';
+        el('pendingUserName').textContent = user.name;
+        el('pendingUserContact').textContent = user.contact;
+        el('pendingUserPhone').textContent = user.phone || 'Não informado';
+        el('pendingUserPlan').textContent = user.plan || 'A definir pelo admin';
+        el('pendingPixKey').textContent = adminSettings.pixKey || 'pix@zinpay.app';
+        const phone = onlyDigits(adminSettings.whatsapp || '5583999990000');
+        el('pendingWhatsappLink').href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá! Fiz o cadastro no ZinPay (' + user.contact + ') e quero ativar meu plano.');
+      }
+      function getStatusBadgeHTML(user) {
+        if (user.status === 'active') return '<span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">Ativo</span>';
+        if (user.status === 'blocked') return '<span class="rounded-full bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold text-red-300">Bloqueado</span>';
+        return '<span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">Pendente</span>';
+      }
+      function daysUntilDate(iso) {
+        if (!iso) return 9999;
+        const d1 = new Date(todayISO() + 'T00:00:00').getTime();
+        const d2 = new Date(iso + 'T00:00:00').getTime();
+        return Math.round((d2 - d1) / 86400000);
+      }
+      function renderAdminBroadcastControls() {
+        const sel = el('adminBroadcastTarget');
+        if (sel) {
+          const prevVal = sel.value || 'all';
+          const userOptions = authState.users.map(function (u) {
+            return '<option value="' + u.id + '">' + escapeHTML(u.name) + ' (' + escapeHTML(u.phone || u.contact) + ')</option>';
+          }).join('');
+          sel.innerHTML = '<option value="all">Todos os usuários</option><option value="active">Apenas ativos</option>' + userOptions;
+          sel.value = Array.from(sel.options).some(function (o) { return o.value === prevVal; }) ? prevVal : 'all';
+        }
+        const list = Array.isArray(adminSettings.broadcasts) ? adminSettings.broadcasts : [];
+        el('adminBroadcastHistory').innerHTML = list.map(function (b) {
+          const dt = new Date(b.createdAt || Date.now()).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+          const recList = Object.values((broadcastReceipts && broadcastReceipts[b.id]) || {});
+          const backupOkCount = recList.filter(function (r) { return r && r.backupConfirmed; }).length;
+          return '<div class="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-1">' +
+            '<div class="flex flex-wrap items-center justify-between gap-1"><strong class="text-white">' + escapeHTML(b.title) + '</strong><span class="text-[10px] text-slate-400">' + escapeHTML(dt) + '</span></div>' +
+            '<p class="text-slate-300">' + escapeHTML(b.text) + '</p>' +
+            '<div class="flex flex-wrap items-center gap-1.5 pt-1">' +
+              '<span class="rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-300">Para: ' + escapeHTML(formatBroadcastTargetLabel(b.target)) + '</span>' +
+              (b.sendSms ? '<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">📱 SMS: ' + (Number(b.smsCount) || 0) + '</span>' : '') +
+              '<span class="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-300">✅ ' + recList.length + ' confirmaram • 💾 ' + backupOkCount + ' backup</span>' +
+            '</div>' +
+          '</div>';
+        }).join('') || '<div class="py-6 text-center text-slate-500">Nenhuma mensagem enviada ainda.</div>';
+      }
+      function renderAdminAuditLog() {
+        const logs = Array.isArray(adminSettings.auditLogs) ? adminSettings.auditLogs : [];
+        el('adminAuditCount').textContent = logs.length + ' registros';
+        el('adminAuditLog').innerHTML = logs.map(function (l) {
+          const dt = new Date(l.at || Date.now()).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+          return '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2"><span class="text-slate-200">' + escapeHTML(l.text) + '</span><span class="text-[10px] text-slate-400">' + escapeHTML(dt) + '</span></div>';
+        }).join('') || '<div class="py-4 text-center text-slate-500">Nenhuma ação registrada ainda.</div>';
+      }
+      function renderAdminPanel() {
+        el('adminPixInput').value = adminSettings.pixKey || '';
+        el('adminWhatsappInput').value = adminSettings.whatsapp || '';
+        el('adminGatewayUrlInput').value = adminSettings.gatewayUrl || '';
+        renderAdminBroadcastControls();
+        renderAdminAuditLog();
+
+        const users = authState.users;
+        const clients = users.filter(function (u) { return !u.isOwner; });
+        const expiring = clients.filter(function (u) {
+          if (u.status !== 'active' || !u.expiresAt) return false;
+          return daysUntilDate(u.expiresAt) <= 3;
+        });
+
+        el('adminStatTotal').textContent = String(users.length);
+        el('adminStatActive').textContent = String(clients.filter(function (u) { return u.status === 'active'; }).length);
+        el('adminStatPending').textContent = String(clients.filter(function (u) { return u.status === 'pending'; }).length);
+        el('adminStatExpiring').textContent = String(expiring.length);
+        const mrr = clients.filter(function (u) { return u.status === 'active'; }).reduce(function (s, u) { return s + (Number(u.monthlyValue) || 0); }, 0);
+        el('adminStatMRR').textContent = formatBRLRaw(mrr);
+
+        const expBanner = el('adminExpiringBanner');
+        if (expiring.length > 0) {
+          expBanner.classList.remove('hidden');
+          el('adminExpiringChips').innerHTML = expiring.map(function (u) {
+            const d = daysUntilDate(u.expiresAt);
+            const label = d < 0 ? 'Expirado' : (d === 0 ? 'Vence hoje' : 'Em ' + d + 'd');
+            return '<button type="button" onclick="window.__zpAdmin(\'renew30\',\'' + u.id + '\')" class="rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-400">' + escapeHTML(u.name) + ' (' + label + ') • Renovar +30d</button>';
+          }).join('');
+        } else { expBanner.classList.add('hidden'); }
+
+        const q = (el('adminSearchInput').value || '').trim().toLowerCase();
+        const filtered = users.filter(function (u) {
+          return !q || String(u.name).toLowerCase().includes(q) || String(u.contact).toLowerCase().includes(q) || String(u.phone || '').toLowerCase().includes(q);
+        });
+
+        el('adminUsersBody').innerHTML = filtered.map(function (u) {
+          const phoneCell = u.phone ? '<span class="font-semibold text-emerald-400">📱 ' + escapeHTML(u.phone) + '</span>' : '<span class="text-slate-500">—</span>';
+          const actions = u.isOwner
+            ? '<span class="text-[11px] font-semibold text-emerald-400">Conta Principal</span>'
+            : '<div class="flex flex-wrap gap-1.5">' +
+                (u.status !== 'active' ? '<button type="button" onclick="window.__zpAdmin(\'release\',\'' + u.id + '\')" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">Liberar (+30d)</button>' : '<button type="button" onclick="window.__zpAdmin(\'renew30\',\'' + u.id + '\')" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">+30d</button>') +
+                '<button type="button" onclick="window.__zpAdmin(\'plan\',\'' + u.id + '\')" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200">Alterar Plano</button>' +
+                '<button type="button" onclick="window.__zpAdmin(\'toggleBlock\',\'' + u.id + '\')" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">' + (u.status === 'blocked' ? 'Reativar' : 'Bloquear') + '</button>' +
+                '<button type="button" onclick="window.__zpAdmin(\'delete\',\'' + u.id + '\')" class="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-300">Excluir</button>' +
+              '</div>';
+          return '<tr><td class="px-4 py-3 font-semibold text-white">' + escapeHTML(u.name) + '</td><td class="px-4 py-3 text-slate-300">' + escapeHTML(u.contact) + '</td><td class="px-4 py-3">' + phoneCell + '</td><td class="px-4 py-3">' + getStatusBadgeHTML(u) + '</td><td class="px-4 py-3 text-slate-200">' + escapeHTML(u.plan) + '</td><td class="px-4 py-3 text-slate-200">' + formatBRLRaw(u.monthlyValue) + '</td><td class="px-4 py-3 text-slate-300">' + (u.expiresAt ? formatDateBR(u.expiresAt) : '—') + '</td><td class="px-4 py-3">' + actions + '</td></tr>';
+        }).join('');
+      }
+
+      window.__zpAdmin = function (action, userId) {
+        const user = authState.users.find(function (u) { return u.id === userId; });
+        if (!user) return;
+        if (action === 'renew30') {
+          const baseDate = (user.expiresAt && user.expiresAt >= todayISO()) ? new Date(user.expiresAt + 'T12:00:00') : new Date();
+          baseDate.setDate(baseDate.getDate() + 30);
+          user.status = 'active';
+          user.expiresAt = baseDate.toISOString().split('T')[0];
+          user.updatedAt = Date.now();
+          pushAuditLog('Renovou +30d assinatura de ' + user.name + ' (novo venc: ' + formatDateBR(user.expiresAt) + ')');
+          saveAuthState(); renderAdminPanel(); showToast('Assinatura renovada por +30 dias!');
+          return;
+        }
+        if (action === 'release' || action === 'plan') {
+          const opts = PLAN_PRESETS.map(function (p) {
+            return '<option value="' + p.name + '|' + p.price + '" ' + (user.plan === p.name ? 'selected' : '') + '>' + p.name + ' — ' + formatBRLRaw(p.price) + '/mês</option>';
+          }).join('');
+          openModal({
+            title: (action === 'release' ? 'Liberar Acesso (+30d) — ' : 'Alterar Plano — ') + user.name,
+            message: 'Escolha o plano:',
+            bodyHTML: '<select id="admPresetSel" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white">' + opts + '</select>',
+            confirmText: 'Salvar',
+            onConfirm: function () {
+              const parts = el('admPresetSel').value.split('|');
+              user.plan = parts[0];
+              user.monthlyValue = parseFloat(parts[1]) || 14.99;
+              if (action === 'release') {
+                const exp = new Date(); exp.setDate(exp.getDate() + 30);
+                user.status = 'active'; user.expiresAt = exp.toISOString().split('T')[0];
+                pushAuditLog('Liberou acesso (+30d) de ' + user.name + ' no plano ' + user.plan);
+              } else { pushAuditLog('Alterou plano de ' + user.name + ' para ' + user.plan); }
+              user.updatedAt = Date.now();
+              saveAuthState(); renderAdminPanel(); showToast('Atualizado e sincronizado na nuvem!');
+            }
+          });
+        } else if (action === 'toggleBlock') {
+          user.status = user.status === 'blocked' ? 'active' : 'blocked';
+          user.updatedAt = Date.now();
+          pushAuditLog((user.status === 'blocked' ? 'Bloqueou ' : 'Reativou ') + user.name);
+          saveAuthState(); renderAdminPanel();
+        } else if (action === 'delete') {
+          openModal({
+            title: 'Excluir Conta — ' + user.name,
+            message: 'Isso removerá o acesso do cliente imediatamente na nuvem e neste dispositivo. Deseja continuar?',
+            confirmText: 'Excluir permanentemente',
+            onConfirm: function () {
+              loadDeletedUserIds(); deletedUserIds[userId] = Date.now(); saveDeletedUserIds();
+              authState.users = authState.users.filter(function (u) { return u.id !== userId; });
+              safeRemoveItem(DATA_PREFIX + userId);
+              pushAuditLog('Excluiu permanentemente a conta ' + user.name + ' (' + user.contact + ')');
+              saveAuthState(); renderAdminPanel(); showToast('Conta excluída e sincronizada com a nuvem!');
+            }
+          });
+        }
+      };
+
+      // ==================== FINANCIAL LOGIC ====================
+      function getAllTransactions() { return (userData.transactions || []).concat(userData.transactionsHistory || []); }
+      function getTotals() {
+        const curMonth = currentMonthISO();
+        let totalInc = 0, totalExp = 0, monthInc = 0, monthExp = 0;
+        getAllTransactions().forEach(function (tx) {
+          const val = Number(tx.amount) || 0;
+          const isMonth = tx.date && tx.date.startsWith(curMonth);
+          if (tx.type === 'income') { totalInc += val; if (isMonth) monthInc += val; }
+          else { totalExp += val; if (isMonth) monthExp += val; }
+        });
+        const balance = totalInc - totalExp;
+        const savingsRate = monthInc > 0 ? Math.round(((monthInc - monthExp) / monthInc) * 100) : 0;
+        return { balance: balance, monthInc: monthInc, monthExp: monthExp, savingsRate: savingsRate };
+      }
+
+      function renderClosingSummary() {
+        const curM = currentMonthISO();
+        const prevM = prevMonthISO();
+        el('closingMonthLabel').textContent = 'Mês ' + curM;
+        const t = getTotals();
+        const surplus = t.monthInc - t.monthExp;
+        el('closingSurplusValue').textContent = (surplus >= 0 ? '+' : '') + formatBRL(surplus);
+        el('closingSurplusValue').className = 'mt-1 text-lg font-extrabold ' + (surplus >= 0 ? 'text-emerald-400' : 'text-red-400');
+        el('closingSurplusHint').textContent = surplus >= 0 ? 'Saldo positivo no mês' : 'Déficit no mês';
+
+        const catTotals = {};
+        let prevExp = 0;
+        getAllTransactions().forEach(function (tx) {
+          const val = Number(tx.amount) || 0;
+          if (tx.type === 'expense' && tx.date && tx.date.startsWith(curM)) catTotals[tx.category || 'Outros'] = (catTotals[tx.category || 'Outros'] || 0) + val;
+          if (tx.type === 'expense' && tx.date && tx.date.startsWith(prevM)) prevExp += val;
+        });
+        const entries = Object.entries(catTotals).sort(function (a, b) { return b[1] - a[1]; });
+        if (entries.length) { el('closingTopCategory').textContent = entries[0][0]; el('closingTopCategoryVal').textContent = formatBRL(entries[0][1]); }
+        else { el('closingTopCategory').textContent = '—'; el('closingTopCategoryVal').textContent = formatBRL(0); }
+
+        if (prevExp > 0) {
+          const diffPct = Math.round(((t.monthExp - prevExp) / prevExp) * 100);
+          el('closingPrevCompare').textContent = (diffPct >= 0 ? '+' : '') + diffPct + '%';
+          el('closingPrevCompare').className = 'mt-1 text-lg font-extrabold ' + (diffPct <= 0 ? 'text-emerald-400' : 'text-amber-400');
+          el('closingPrevCompareHint').textContent = 'Anterior: ' + formatBRL(prevExp);
+        } else { el('closingPrevCompare').textContent = '—'; el('closingPrevCompareHint').textContent = 'Sem base do mês anterior'; }
+      }
+
+      function renderBudgets() {
+        const curM = currentMonthISO();
+        const spentByCat = {};
+        getAllTransactions().forEach(function (tx) {
+          if (tx.type === 'expense' && tx.date && tx.date.startsWith(curM)) {
+            const c = tx.category || 'Outros';
+            spentByCat[c] = (spentByCat[c] || 0) + Number(tx.amount || 0);
+          }
+        });
+        const budgets = userData.budgets || {};
+        const cards = [];
+        const alertKeys = [];
+        EXPENSE_CATEGORIES.forEach(function (cat) {
+          const limit = Number(budgets[cat] || 0);
+          if (!(limit > 0)) return;
+          const spent = Number(spentByCat[cat] || 0);
+          const pct = Math.min(150, Math.round((spent / limit) * 100));
+          const barPct = Math.min(100, pct);
+          let barColor = 'bg-emerald-500';
+          let statusLabel = pct + '%';
+          if (pct >= 100) { barColor = 'bg-red-500'; statusLabel = pct + '% • Estourado!'; alertKeys.push(cat + ':100'); }
+          else if (pct >= 80) { barColor = 'bg-amber-500'; statusLabel = pct + '% • Atenção'; alertKeys.push(cat + ':80'); }
+          cards.push('<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs space-y-2"><div class="flex items-center justify-between"><strong class="text-white">' + escapeHTML(cat) + '</strong><span class="font-bold ' + (pct >= 100 ? 'text-red-400' : (pct >= 80 ? 'text-amber-300' : 'text-emerald-400')) + '">' + statusLabel + '</span></div><div class="h-2 w-full overflow-hidden rounded-full bg-slate-800"><div class="h-full ' + barColor + '" style="width:' + barPct + '%"></div></div><div class="flex justify-between text-[11px] text-slate-400"><span>Gasto: ' + formatBRL(spent) + '</span><span>Teto: ' + formatBRL(limit) + '</span></div></div>');
+        });
+        const budgetBox = el('budgetAlertsBox');
+        if (budgetBox) {
+          if (cards.length) { budgetBox.classList.remove('hidden'); el('dashboardBudgetBars').innerHTML = cards.join(''); }
+          else budgetBox.classList.add('hidden');
+        }
+        if (el('budgetsList')) el('budgetsList').innerHTML = cards.join('') || '<div class="text-xs text-slate-500">Defina um limite acima para acompanhar seus gastos por categoria.</div>';
+        const keyStr = curM + '|' + alertKeys.sort().join(',');
+        if (alertKeys.length && keyStr !== lastBudgetAlertKey) { lastBudgetAlertKey = keyStr; showToast('⚠️ Alerta de orçamento: ' + alertKeys.join(', '), 'info'); }
+      }
+
+      function renderRecurringBills() {
+        const bills = Array.isArray(userData.recurringBills) ? userData.recurringBills : [];
+        el('recurringList').innerHTML = bills.map(function (b) {
+          return '<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs space-y-2"><div class="flex items-center justify-between"><strong class="text-white">' + escapeHTML(b.desc) + '</strong><span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">Dia ' + (b.day || 10) + '</span></div><div class="flex items-center justify-between"><span class="text-slate-400">' + escapeHTML(b.category || 'Outros') + '</span><strong class="text-red-400">' + formatBRL(b.amount) + '</strong></div><div class="flex justify-end gap-2 pt-1"><button type="button" onclick="window.__zpDeleteRecurring(\'' + b.id + '\')" class="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-bold text-red-300">Excluir</button></div></div>';
+        }).join('') || '<div class="text-xs text-slate-500">Nenhuma conta fixa cadastrada.</div>';
+      }
+      window.__zpDeleteRecurring = function (id) {
+        userData.recurringBills = (userData.recurringBills || []).filter(function (b) { return b.id !== id; });
+        saveUserData(); renderRecurringBills(); showToast('Conta fixa removida.');
+      };
+
+      function renderDashboard() {
+        const t = getTotals();
+        el('headerBalance').textContent = formatBRL(t.balance);
+        el('kpiBalance').textContent = formatBRL(t.balance);
+        el('kpiIncome').textContent = formatBRL(t.monthInc);
+        el('kpiExpense').textContent = formatBRL(t.monthExp);
+        el('kpiSavings').textContent = t.savingsRate + '%';
+        renderClosingSummary(); renderBudgets();
+        const canSeeCharts = hasFeature('advanced_charts');
+        el('advancedChartsGrid').classList.toggle('hidden', !canSeeCharts);
+        el('advancedChartsLock').classList.toggle('hidden', canSeeCharts);
+        if (!canSeeCharts || typeof Chart === 'undefined') return;
+        try {
+          const months = []; const now = new Date();
+          for (let i = 5; i >= 0; i--) months.push(new Date(now.getFullYear(), now.getMonth() - i, 1).toISOString().slice(0, 7));
+          const incData = months.map(function (m) { return getAllTransactions().filter(function (tx) { return tx.type === 'income' && tx.date && tx.date.startsWith(m); }).reduce(function (s, tx) { return s + Number(tx.amount || 0); }, 0); });
+          const expData = months.map(function (m) { return getAllTransactions().filter(function (tx) { return tx.type === 'expense' && tx.date && tx.date.startsWith(m); }).reduce(function (s, tx) { return s + Number(tx.amount || 0); }, 0); });
+          if (barChartInstance) barChartInstance.destroy();
+          barChartInstance = new Chart(el('barChart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: months, datasets: [{ label: 'Receitas', data: incData, backgroundColor: '#10b981', borderRadius: 6 }, { label: 'Despesas', data: expData, backgroundColor: '#ef4444', borderRadius: 6 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } } } }
+          });
+          const catMap = {};
+          getAllTransactions().filter(function (tx) { return tx.type === 'expense'; }).forEach(function (tx) { catMap[tx.category] = (catMap[tx.category] || 0) + Number(tx.amount || 0); });
+          const labels = Object.keys(catMap);
+          if (doughnutChartInstance) doughnutChartInstance.destroy();
+          if (!labels.length) el('doughnutEmpty').classList.remove('hidden');
+          else {
+            el('doughnutEmpty').classList.add('hidden');
+            doughnutChartInstance = new Chart(el('doughnutChart').getContext('2d'), {
+              type: 'doughnut',
+              data: { labels: labels, datasets: [{ data: Object.values(catMap), backgroundColor: ['#f97316', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#10b981', '#64748b'], borderWidth: 0 }] },
+              options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } } } }
+            });
+          }
+        } catch (err) {}
+      }
+
+      function parseAmount(text) {
+        const cleaned = String(text || '').replace(/r\$\s*/gi, '');
+        const br = cleaned.match(/(\d{1,3}(?:\.\d{3})*,\d{1,2})/);
+        if (br) return parseFloat(br[1].replace(/\./g, '').replace(',', '.'));
+        const num = cleaned.match(/(\d+(?:[.,]\d{1,2})?)/);
+        return num ? parseFloat(num[1].replace(',', '.')) : null;
+      }
+      function guessCategory(text, type) {
+        if (type === 'income') return 'Salário/Receita';
+        const t = String(text || '').toLowerCase();
+        if (/mercado|almo[cç]o|jantar|lanche|ifood|caf[eé]/.test(t)) return 'Alimentação';
+        if (/aluguel|luz|energia|[aá]gua|internet|casa/.test(t)) return 'Moradia';
+        if (/uber|99|gasolina|[oô]nibus|carro/.test(t)) return 'Transporte';
+        if (/cinema|jogo|bar|lazer/.test(t)) return 'Lazer';
+        if (/farm[aá]cia|m[eé]dico|sa[uú]de/.test(t)) return 'Saúde';
+        return 'Outros';
+      }
+      function addChatMessage(sender, text) {
+        userData.chat.push({ sender: sender, text: text, time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) });
+        if (userData.chat.length > 80) userData.chat = userData.chat.slice(-80);
+        saveUserData(); renderChat();
+      }
+      function processChatMessage(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+        addChatMessage('user', text);
+        const low = text.toLowerCase();
+        const totals = getTotals();
+        if (/desfazer/.test(low)) {
+          if (!userData.transactions.length) { addChatMessage('bot', 'Não há lançamentos para desfazer.'); return; }
+          const removed = userData.transactions.shift();
+          saveUserData(); refreshAllFinancialUI();
+          addChatMessage('bot', '🗑️ Desfeito: **' + removed.desc + '** (' + formatBRLRaw(removed.amount) + ').');
+          return;
+        }
+        if (/^(saldo|resumo)\b/.test(low)) {
+          addChatMessage('bot', '📊 Saldo: **' + formatBRLRaw(totals.balance) + '** | Receitas: **' + formatBRLRaw(totals.monthInc) + '** | Despesas: **' + formatBRLRaw(totals.monthExp) + '**.');
+          return;
+        }
+        const amount = parseAmount(text);
+        if (amount && amount > 0) {
+          const isIncome = /\b(recebi|ganhei|sal[aá]rio|entrada|entrou)\b/.test(low);
+          const type = isIncome ? 'income' : 'expense';
+          const cat = guessCategory(text, type);
+          userData.transactions.unshift({ id: 'tx_' + uid(), type: type, desc: text.slice(0, 50), amount: amount, category: cat, date: todayISO() });
+          saveUserData(); refreshAllFinancialUI();
+          addChatMessage('bot', (isIncome ? '✅ Receita' : '💸 Despesa') + ' registrada: **' + formatBRLRaw(amount) + '** (' + cat + ').');
+          return;
+        }
+        addChatMessage('bot', 'Não entendi o valor. Tente *"Gastei 50 no mercado"* ou *"saldo"*.');
+      }
+      function renderChat() {
+        const box = el('chatMessages');
+        box.innerHTML = (userData.chat || []).map(function (m) {
+          const formatted = escapeHTML(m.text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+          const align = m.sender === 'user' ? 'items-end' : 'items-start';
+          const bubble = m.sender === 'user' ? 'rounded-2xl rounded-tr-sm bg-gradient-to-r from-emerald-600 to-blue-600 text-white' : 'rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100';
+          return '<div class="flex flex-col ' + align + '"><div class="max-w-[85%] px-4 py-2.5 text-xs ' + bubble + '">' + formatted + '</div><span class="mt-1 text-[10px] text-slate-500">' + escapeHTML(m.time || '') + '</span></div>';
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+        el('chatRecentList').innerHTML = (userData.transactions || []).slice(0, 5).map(function (tx) {
+          return '<div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2"><span class="truncate text-slate-200">' + escapeHTML(tx.desc) + '</span><strong class="' + (tx.type === 'income' ? 'text-emerald-400' : 'text-red-400') + '">' + (tx.type === 'income' ? '+' : '-') + formatBRL(tx.amount) + '</strong></div>';
+        }).join('') || '<div class="text-slate-500">Sem lançamentos.</div>';
+      }
+      function renderTransactions() {
+        const q = (el('txSearchInput').value || '').trim().toLowerCase();
+        const typeF = el('txTypeFilter').value;
+        const catF = el('txCategoryFilter').value;
+        const rows = (userData.transactions || []).filter(function (tx) {
+          if (typeF !== 'all' && tx.type !== typeF) return false;
+          if (catF !== 'all' && tx.category !== catF) return false;
+          if (q && !String(tx.desc || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+        el('txTableBody').innerHTML = rows.map(function (tx) {
+          return '<tr><td class="px-4 py-3 text-slate-400">' + formatDateBR(tx.date) + '</td><td class="px-4 py-3 font-semibold text-white">' + escapeHTML(tx.desc) + '</td><td class="px-4 py-3"><span class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[10px] text-slate-300">' + escapeHTML(tx.category) + '</span></td><td class="px-4 py-3 text-right font-bold ' + (tx.type === 'income' ? 'text-emerald-400' : 'text-red-400') + '">' + (tx.type === 'income' ? '+' : '-') + formatBRL(tx.amount) + '</td><td class="px-4 py-3 text-center"><button type="button" onclick="window.__zpDeleteTx(\'' + tx.id + '\')" class="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-bold text-red-300">Excluir</button></td></tr>';
+        }).join('') || '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Nenhuma transação encontrada.</td></tr>';
+        el('txHistoryCountBadge').textContent = String((userData.transactionsHistory || []).length);
+      }
+      window.__zpDeleteTx = function (id) {
+        userData.transactions = (userData.transactions || []).filter(function (tx) { return tx.id !== id; });
+        userData.transactionsHistory = (userData.transactionsHistory || []).filter(function (tx) { return tx.id !== id; });
+        saveUserData(); refreshAllFinancialUI(); showToast('Transação removida e saldo atualizado!');
+      };
+      window.__zpClearAllTransactions = function () {
+        openModal({
+          title: 'Apagar Todas as Transações',
+          message: 'Isso apagará todas as receitas e despesas (ativas e do histórico) e zerará a Visão Geral.',
+          confirmText: 'Apagar tudo',
+          onConfirm: function () { userData.transactions = []; userData.transactionsHistory = []; saveUserData(); refreshAllFinancialUI(); showToast('Todas as transações foram apagadas!'); }
+        });
+      };
+
+      function renderInstallments() {
+        const plans = userData.installments || [];
+        let openTotal = 0;
+        plans.forEach(function (p) { (p.schedule || []).forEach(function (it) { if (!it.paid) openTotal += Number(it.amount || 0); }); });
+        el('installmentsSummaryText').textContent = formatBRL(openTotal) + ' em aberto';
+        const today = todayISO();
+
+        const cards = plans.map(function (plan) {
+          const filteredItems = (plan.schedule || []).filter(function (item) {
+            if (instFilterMode === 'paid') return !!item.paid;
+            if (instFilterMode === 'due_overdue') return !item.paid && item.dueDate <= today;
+            return true;
+          });
+          if (!filteredItems.length && instFilterMode !== 'all') return '';
+
+          const itemsHTML = filteredItems.map(function (item) {
+            const isDueToday = !item.paid && item.dueDate === today;
+            const isOverdue = !item.paid && item.dueDate < today;
+            const tag = item.paid
+              ? '<span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Pago</span>'
+              : isOverdue ? '<span class="rounded-full bg-red-500/25 px-2 py-0.5 text-[10px] font-extrabold text-red-200">Atrasada</span>'
+              : isDueToday ? '<span class="rounded-full bg-amber-500/25 px-2 py-0.5 text-[10px] font-extrabold text-amber-200">Vence hoje</span>'
+              : '<span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">Agendada</span>';
+            const btn = item.paid
+              ? '<span class="text-[10px] text-emerald-400">Pago</span>'
+              : '<button type="button" onclick="window.__zpPayInstallment(\'' + plan.id + '\',\'' + item.id + '\')" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-emerald-500">Confirmar</button>';
+            return '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs"><div class="flex items-center gap-2"><strong class="text-white">' + item.number + '/' + plan.count + '</strong><span class="text-slate-300">' + formatDateBR(item.dueDate) + '</span>' + tag + '</div><div class="flex items-center gap-3"><strong class="text-slate-100">' + formatBRL(item.amount) + '</strong>' + btn + '</div></div>';
+          }).join('');
+
+          return '<div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 space-y-2"><div class="flex items-center justify-between"><div><div class="text-sm font-bold text-white">' + escapeHTML(plan.desc) + '</div><div class="text-[11px] text-slate-400">Total: ' + formatBRL(plan.total) + ' • ' + plan.count + 'x</div></div><button type="button" onclick="window.__zpDeleteInstallmentPlan(\'' + plan.id + '\')" class="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-[10px] font-bold text-red-300">Remover</button></div><div class="space-y-1.5">' + itemsHTML + '</div></div>';
+        }).filter(Boolean).join('');
+
+        el('installmentsList').innerHTML = cards || '<div class="rounded-xl border border-slate-800 p-6 text-center text-xs text-slate-500">Nenhuma parcela encontrada para este filtro.</div>';
+        el('installmentsHistoryBadge').textContent = String((userData.installmentsHistory || []).length);
+        checkInstallmentAlerts(true);
+      }
+      window.__zpPayInstallment = function (planId, itemId) {
+        const plan = (userData.installments || []).find(function (p) { return p.id === planId; });
+        if (!plan) return;
+        const item = (plan.schedule || []).find(function (i) { return i.id === itemId; });
+        if (!item || item.paid) return;
+        item.paid = true; item.paidAt = todayISO();
+        userData.transactions.unshift({ id: 'tx_' + uid(), type: 'expense', desc: plan.desc + ' (' + item.number + '/' + plan.count + ')', amount: Number(item.amount || 0), category: plan.category || 'Outros', date: todayISO() });
+        archiveCompletedInstallments(); saveUserData(); refreshAllFinancialUI(); showToast('Parcela confirmada!');
+      };
+      window.__zpDeleteInstallmentPlan = function (planId) {
+        userData.installments = (userData.installments || []).filter(function (p) { return p.id !== planId; });
+        saveUserData(); refreshAllFinancialUI();
+      };
+      function renderGoals() {
+        el('goalsList').innerHTML = (userData.goals || []).map(function (g) {
+          const pct = Math.min(100, Math.round((Number(g.current || 0) / Number(g.target || 1)) * 100));
+          return '<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4"><div class="mb-2 flex justify-between"><strong class="text-sm text-white">' + escapeHTML(g.name) + '</strong><button type="button" onclick="window.__zpDepositGoal(\'' + g.id + '\')" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-300">+ Aportar</button></div><div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800"><div class="h-full bg-gradient-to-r from-blue-500 to-emerald-500" style="width:' + pct + '%"></div></div><div class="mt-2 flex justify-between text-[11px] text-slate-400"><span>' + formatBRL(g.current) + ' de ' + formatBRL(g.target) + '</span><span class="font-bold text-emerald-400">' + pct + '%</span></div></div>';
+        }).join('') || '<div class="text-xs text-slate-500">Nenhuma meta criada.</div>';
+        updatePlanLocksUI();
+      }
+      window.__zpDepositGoal = function (goalId) {
+        const goal = (userData.goals || []).find(function (g) { return g.id === goalId; });
+        if (!goal) return;
+        openModal({
+          title: 'Aportar em ' + goal.name,
+          message: 'Valor do aporte (R$):',
+          bodyHTML: '<input id="goalDepVal" type="number" step="0.01" min="0.01" placeholder="100.00" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" />',
+          onConfirm: function () { const val = parseFloat(el('goalDepVal').value); if (!(val > 0)) return false; goal.current = Number(goal.current || 0) + val; saveUserData(); renderGoals(); }
+        });
+      };
+
+      function refreshAllFinancialUI() {
+        renderDashboard(); renderChat(); renderTransactions(); renderInstallments(); renderRecurringBills(); renderGoals(); updateLastBackupLabel();
+        el('webhookUrlInput').value = userData.webhookUrl || '';
+      }
+      function switchAppTab(tabName) {
+        document.querySelectorAll('.app-tab').forEach(function (btn) {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active ? 'app-tab whitespace-nowrap rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200' : 'app-tab whitespace-nowrap rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700';
+        });
+        document.querySelectorAll('.app-panel').forEach(function (p) { p.classList.add('hidden'); });
+        const target = el('panel-' + tabName);
+        if (target) target.classList.remove('hidden');
+        if (tabName === 'dashboard') renderDashboard();
+      }
+      function renderScreen() {
+        if (!session) { showLandingScreen(); return; }
+        if (session.role === 'admin' && session.viewMode === 'admin') {
+          hideAllScreens(); el('adminScreen').classList.remove('hidden'); el('adminScreen').classList.add('flex'); renderAdminPanel(); return;
+        }
+        const currentUser = getCurrentUser();
+        if (!currentUser) { session = null; saveSession(); showLandingScreen(); return; }
+        const isExpired = currentUser.status === 'active' && currentUser.expiresAt && currentUser.expiresAt < todayISO();
+        if (!currentUser.isOwner && session.role !== 'admin' && (currentUser.status === 'pending' || isExpired)) {
+          hideAllScreens(); el('pendingScreen').classList.remove('hidden'); el('pendingScreen').classList.add('flex'); renderPendingScreen(currentUser); return;
+        }
+        loadUserData(currentUser.id);
+        if (typeof window.__zpCloudSubscribeUserData === 'function') window.__zpCloudSubscribeUserData(currentUser.id);
+        hideAllScreens(); el('appScreen').classList.remove('hidden'); el('appScreen').classList.add('flex');
+        el('appPlanBadge').textContent = isMedioOrHigher() ? 'Médio' : (currentUser.plan || 'Básico');
+        el('appUserSub').textContent = currentUser.name + ' • ' + currentUser.contact;
+        el('backToAdminBtn').classList.toggle('hidden', session.role !== 'admin');
+        refreshAllFinancialUI();
+        checkInstallmentAlerts(true);
+        processIncomingBroadcasts(true);
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        el('instFirstDateInput').value = todayISO();
+
+        el('regPhone').addEventListener('input', function (e) {
+          e.target.value = formatPhoneMask(e.target.value);
+          if (onlyDigits(e.target.value) !== otpVerifiedPhone) otpVerifiedPhone = '';
+        });
+        el('sendOtpBtn').addEventListener('click', function () {
+          const phone = el('regPhone').value;
+          if (!isValidPhone(phone)) { setAuthBanner('Informe um celular válido antes de pedir o OTP.', 'error'); return; }
+          otpCodeGenerated = String(Math.floor(100000 + Math.random() * 900000));
+          el('otpBox').classList.remove('hidden');
+          el('otpStatusText').textContent = 'OTP de teste gerado: ' + otpCodeGenerated + ' (em produção, enviado via SMS).';
+          showToast('Código OTP enviado: ' + otpCodeGenerated, 'info');
+        });
+        el('verifyOtpBtn').addEventListener('click', function () {
+          const code = (el('regOtpInput').value || '').trim();
+          const digits = onlyDigits(el('regPhone').value);
+          if (otpCodeGenerated && code === otpCodeGenerated) {
+            otpVerifiedPhone = digits;
+            el('otpStatusText').textContent = '✅ Celular verificado via OTP!';
+            showToast('Celular verificado!');
+          } else { showToast('Código OTP inválido.', 'error'); }
+        });
+
+        el('privacyToggleBtn').addEventListener('click', function () {
+          privacyMode = !privacyMode;
+          el('privacyToggleBtn').textContent = privacyMode ? '🙈' : '👁️';
+          refreshAllFinancialUI();
+          showToast(privacyMode ? 'Modo privacidade ativado.' : 'Valores exibidos novamente.', 'info');
+        });
+
+        el('adminSecurityRulesBtn').addEventListener('click', function () {
+          const rules = [
+            "rules_version = '2';",
+            "service cloud.firestore {",
+            "  match /databases/{database}/documents {",
+            "    match /zinpay_public/config { allow read: if true; allow write: if request.auth != null; }",
+            "    match /zinpay_profiles/{userId} { allow read, write: if request.auth != null; }",
+            "  }",
+            "}"
+          ].join('\n');
+          openModal({
+            title: '🛡️ Regras Firestore Recomendadas',
+            message: 'Copie e aplique no console do Firebase (produção):',
+            bodyHTML: '<pre class="rounded-xl border border-slate-800 bg-slate-950 p-3 text-[11px] text-emerald-300 overflow-x-auto">' + escapeHTML(rules) + '</pre><button id="copyRulesBtn" type="button" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white">📋 Copiar Regras</button>',
+            confirmText: 'Fechar'
+          });
+          setTimeout(function () {
+            const cBtn = el('copyRulesBtn');
+            if (cBtn) cBtn.addEventListener('click', function () { copyTextSafe(rules, 'Regras Firestore copiadas!'); });
+          }, 0);
+        });
+
+        el('modalCloseX').addEventListener('click', closeModal);
+        el('modalCancelBtn').addEventListener('click', closeModal);
+        el('modalConfirmBtn').addEventListener('click', function () {
+          const r = modalOnConfirm ? modalOnConfirm() : true;
+          if (r !== false) closeModal();
+        });
+
+        el('landingLoginBtn').addEventListener('click', function () { showAuthScreen('login'); });
+        el('heroLoginBtn').addEventListener('click', function () { showAuthScreen('login'); });
+        el('landingSignupBtn').addEventListener('click', function () { showAuthScreen('signup'); });
+        el('heroSignupBtn').addEventListener('click', function () { showAuthScreen('signup'); });
+        el('tableSignupBtn').addEventListener('click', function () { showAuthScreen('signup'); });
+        el('backToLandingBtn').addEventListener('click', showLandingScreen);
+
+        el('tabLoginBtn').addEventListener('click', function () { switchAuthTab('login'); });
+        el('tabSignupBtn').addEventListener('click', function () { switchAuthTab('signup'); });
+        el('loginForm').addEventListener('submit', handleLogin);
+        el('signupForm').addEventListener('submit', handleSignup);
+
+        el('copyPixBtn').addEventListener('click', function () { copyTextSafe(adminSettings.pixKey || 'pix@zinpay.app', 'Chave Pix copiada!'); });
+        el('refreshPendingStatusBtn').addEventListener('click', async function () {
+          loadState();
+          if (typeof window.__zpCloudRefreshPublic === 'function') await window.__zpCloudRefreshPublic();
+          renderScreen();
+          const u = getCurrentUser();
+          showToast(u && u.status === 'active' ? 'Conta liberada! Bem-vindo ao ZinPay.' : 'Ainda consta como pendente.', u && u.status === 'active' ? 'success' : 'info');
+        });
+        el('pendingLogoutBtn').addEventListener('click', logout);
+
+        el('adminLogoutBtn').addEventListener('click', logout);
+        el('adminSearchInput').addEventListener('input', renderAdminPanel);
+        el('savePaymentSettingsBtn').addEventListener('click', async function () {
+          adminSettings.pixKey = (el('adminPixInput').value || '').trim() || 'pix@zinpay.app';
+          adminSettings.whatsapp = onlyDigits(el('adminWhatsappInput').value) || '5583999990000';
+          adminSettings.gatewayUrl = (el('adminGatewayUrlInput').value || '').trim();
+          pushAuditLog('Atualizou configurações Pix/WhatsApp/Webhook');
+          saveAdminSettings();
+          if (typeof window.__zpCloudSavePublic === 'function') await window.__zpCloudSavePublic(buildPublicPayload());
+          renderAdminAuditLog();
+          showToast('Configurações salvas na nuvem!');
+        });
+
+        el('sendBroadcastBtn').addEventListener('click', async function () {
+          const title = (el('adminBroadcastTitle').value || '').trim();
+          const text = (el('adminBroadcastMessage').value || '').trim();
+          const target = el('adminBroadcastTarget').value || 'all';
+          const sendSms = !!(el('adminBroadcastSms') && el('adminBroadcastSms').checked);
+          if (!title || !text) { showToast('Preencha o título e a mensagem.', 'error'); return; }
+
+          const recipients = authState.users.filter(function (u) {
+            if (target === 'all') return true;
+            if (target === 'active') return u.status === 'active' || u.isOwner;
+            return u.id === target;
+          });
+          const smsRecipients = recipients.filter(function (u) { return isValidPhone(u.phone); });
+
+          let porteiroOk = false;
+          if (typeof window.chamarPorteiro === 'function') {
+            try {
+              await window.chamarPorteiro({
+                action: 'broadcast',
+                title: title,
+                text: text,
+                target: target,
+                sendSms: sendSms,
+                smsCount: smsRecipients.length
+              });
+              porteiroOk = true;
+            } catch (err) {
+              porteiroOk = false;
+            }
+          }
+
+          if (!Array.isArray(adminSettings.broadcasts)) adminSettings.broadcasts = [];
+          adminSettings.broadcasts.unshift({
+            id: 'bc_' + uid(), title: title, text: text, target: target,
+            sendSms: sendSms, smsCount: sendSms ? smsRecipients.length : 0,
+            viaPorteiro: porteiroOk, createdAt: Date.now()
+          });
+          if (adminSettings.broadcasts.length > 50) adminSettings.broadcasts = adminSettings.broadcasts.slice(0, 50);
+
+          if (sendSms && adminSettings.gatewayUrl && smsRecipients.length) {
+            try {
+              fetch(adminSettings.gatewayUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title, text: text, phones: smsRecipients.map(function (u) { return u.phone; }) })
+              }).catch(function () {});
+            } catch (err) {}
+          }
+
+          pushAuditLog('Enviou broadcast "' + title + '" para ' + formatBroadcastTargetLabel(target) + (porteiroOk ? ' [Porteiro OK]' : ' [Cloud]') + (sendSms ? ' (SMS: ' + smsRecipients.length + ')' : ''));
+          saveAdminSettings();
+          if (typeof window.__zpCloudSavePublic === 'function') await window.__zpCloudSavePublic(buildPublicPayload());
+
+          el('adminBroadcastTitle').value = ''; el('adminBroadcastMessage').value = '';
+          renderAdminBroadcastControls(); renderAdminAuditLog();
+          showToast(porteiroOk ? 'Enviado via Porteiro e sincronizado na nuvem!' : 'Notificação enviada e sincronizada na nuvem!');
+        });
+
+        el('adminToPersonalBtn').addEventListener('click', function () {
+          seedDefaultUsers(); saveAuthState();
+          session = { role: session && session.role === 'admin' ? 'admin' : 'user', userId: 'personal_owner', viewMode: 'user' };
+          saveSession(); renderScreen();
+        });
+
+        el('appLogoutBtn').addEventListener('click', logout);
+        el('settingsLogoutBtn').addEventListener('click', logout);
+        el('backToAdminBtn').addEventListener('click', function () { session.viewMode = 'admin'; saveSession(); renderScreen(); });
+        el('goToInstallmentsBtn').addEventListener('click', function () { switchAppTab('installments'); });
+        el('openNotificationsBtn').addEventListener('click', openNotificationsModal);
+        el('viewBroadcastBannerBtn').addEventListener('click', function () {
+          const user = getCurrentUser();
+          const myBc = user ? (adminSettings.broadcasts || []).filter(function (b) { return isBroadcastForUser(b, user); }) : [];
+          if (myBc[0]) openBroadcastConfirmModal(myBc[0].id);
+          else openNotificationsModal();
+        });
+        el('dismissBroadcastBannerBtn').addEventListener('click', function () {
+          const user = getCurrentUser();
+          const myBc = user ? (adminSettings.broadcasts || []).filter(function (b) { return isBroadcastForUser(b, user); }) : [];
+          if (myBc[0]) dismissedBannerBroadcastId = myBc[0].id;
+          el('appBroadcastBanner').classList.add('hidden');
+        });
+        document.querySelectorAll('.app-tab').forEach(function (btn) { btn.addEventListener('click', function () { switchAppTab(btn.dataset.tab); }); });
+        el('upgradeFromChartsBtn').addEventListener('click', function () { showUpgradeModal('Gráficos avançados'); });
+
+        document.querySelectorAll('.inst-filter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            instFilterMode = btn.dataset.instFilter || 'all';
+            document.querySelectorAll('.inst-filter-btn').forEach(function (b) {
+              const active = b.dataset.instFilter === instFilterMode;
+              b.className = active ? 'inst-filter-btn rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-200' : 'inst-filter-btn rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700';
+            });
+            renderInstallments();
+          });
+        });
+
+        el('recurringForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const desc = (el('recDescInput').value || '').trim();
+          const amount = parseFloat(el('recAmountInput').value);
+          const category = el('recCategoryInput').value || 'Moradia';
+          const day = Math.min(31, Math.max(1, parseInt(el('recDayInput').value, 10) || 10));
+          if (!desc || !(amount > 0)) return;
+          if (!Array.isArray(userData.recurringBills)) userData.recurringBills = [];
+          userData.recurringBills.push({ id: 'rec_' + uid(), desc: desc, amount: amount, category: category, day: day });
+          saveUserData(); el('recurringForm').reset(); el('recDayInput').value = '10'; renderRecurringBills(); showToast('Conta fixa adicionada!');
+        });
+
+        el('generateRecurringBtn').addEventListener('click', function () {
+          const bills = userData.recurringBills || [];
+          if (!bills.length) { showToast('Cadastre uma conta fixa primeiro.', 'info'); return; }
+          const curM = currentMonthISO();
+          let added = 0;
+          bills.forEach(function (b) {
+            const extId = 'rec_' + b.id + '_' + curM;
+            if (getAllTransactions().some(function (tx) { return tx.extId === extId; })) return;
+            const dayStr = String(Math.min(28, Number(b.day) || 10)).padStart(2, '0');
+            userData.transactions.unshift({ id: 'tx_' + uid(), extId: extId, type: 'expense', desc: b.desc + ' (Fixa)', amount: Number(b.amount || 0), category: b.category || 'Moradia', date: curM + '-' + dayStr });
+            added++;
+          });
+          saveUserData(); refreshAllFinancialUI();
+          showToast(added > 0 ? added + ' conta(s) fixa(s) gerada(s) no mês!' : 'Contas fixas deste mês já foram geradas.');
+        });
+
+        el('budgetForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const cat = el('budgetCategoryInput').value || 'Outros';
+          const limit = Math.max(0, parseFloat(el('budgetLimitInput').value) || 0);
+          if (!userData.budgets) userData.budgets = {};
+          userData.budgets[cat] = limit;
+          saveUserData(); el('budgetLimitInput').value = ''; renderBudgets(); showToast('Orçamento de ' + cat + ' atualizado!');
+        });
+
+        el('chatForm').addEventListener('submit', function (e) { e.preventDefault(); const v = el('chatInput').value; el('chatInput').value = ''; processChatMessage(v); });
+        document.querySelectorAll('.quick-chip').forEach(function (c) { c.addEventListener('click', function () { processChatMessage(c.dataset.quick); }); });
+
+        try {
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (SpeechRec) {
+            recognition = new SpeechRec();
+            recognition.lang = 'pt-BR';
+            recognition.onstart = function () { isListening = true; el('voiceBtn').classList.add('mic-listening'); };
+            recognition.onend = function () { isListening = false; el('voiceBtn').classList.remove('mic-listening'); };
+            recognition.onresult = function (ev) { const t = ev.results[0][0].transcript; if (t) processChatMessage(t); };
+          }
+        } catch (err) {}
+        el('voiceBtn').addEventListener('click', function () {
+          if (!hasFeature('voice')) { showUpgradeModal('Comando de voz'); return; }
+          if (!recognition) return;
+          if (isListening) recognition.stop(); else recognition.start();
+        });
+
+        el('clearAllTxBtn').addEventListener('click', function () { window.__zpClearAllTransactions(); });
+        el('openAddTxModalBtn').addEventListener('click', function () {
+          const catOpts = CATEGORIES.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+          openModal({
+            title: 'Nova Transação',
+            message: 'Adicione manualmente:',
+            bodyHTML: '<select id="mTxType" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"><option value="expense">Despesa</option><option value="income">Receita</option></select><input id="mTxDesc" type="text" placeholder="Descrição" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /><input id="mTxAmount" type="number" step="0.01" min="0.01" placeholder="Valor (R$)" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white" /><select id="mTxCat" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white">' + catOpts + '</select>',
+            onConfirm: function () {
+              const desc = (el('mTxDesc').value || '').trim();
+              const amt = parseFloat(el('mTxAmount').value);
+              if (!desc || !(amt > 0)) return false;
+              userData.transactions.unshift({ id: 'tx_' + uid(), type: el('mTxType').value, desc: desc, amount: amt, category: el('mTxCat').value, date: todayISO() });
+              saveUserData(); refreshAllFinancialUI();
+            }
+          });
+        });
+
+        el('txSearchInput').addEventListener('input', renderTransactions);
+        el('txTypeFilter').addEventListener('change', renderTransactions);
+        el('txCategoryFilter').addEventListener('change', renderTransactions);
+        el('txMoreMenuBtn').addEventListener('click', function (e) { e.stopPropagation(); el('instMoreMenu').classList.add('hidden'); el('txMoreMenu').classList.toggle('hidden'); });
+        el('txOpenHistoryBtn').addEventListener('click', function () { el('txMoreMenu').classList.add('hidden'); openModal({ title: '📜 Histórico de Transações', message: 'Total arquivado: ' + (userData.transactionsHistory || []).length, confirmText: 'Fechar' }); });
+        el('instMoreMenuBtn').addEventListener('click', function (e) { e.stopPropagation(); el('txMoreMenu').classList.add('hidden'); el('instMoreMenu').classList.toggle('hidden'); });
+        el('instOpenHistoryBtn').addEventListener('click', function () { el('instMoreMenu').classList.add('hidden'); openModal({ title: '📜 Histórico de Parcelas', message: 'Compras quitadas: ' + (userData.installmentsHistory || []).length, confirmText: 'Fechar' }); });
+        document.addEventListener('click', function () { el('txMoreMenu').classList.add('hidden'); el('instMoreMenu').classList.add('hidden'); });
+
+        el('exportCsvBtn').addEventListener('click', function () {
+          const rows = ['Data;Tipo;Descricao;Categoria;Valor'].concat(getAllTransactions().map(function (tx) {
+            return [formatDateBR(tx.date), tx.type === 'income' ? 'Receita' : 'Despesa', '"' + tx.desc + '"', '"' + tx.category + '"', Number(tx.amount || 0).toFixed(2).replace('.', ',')].join(';');
+          }));
+          const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'zinpay_transacoes_' + todayISO() + '.csv'; a.click();
+        });
+
+        el('importReceiptBtn').addEventListener('click', function () {
+          if (!hasFeature('import')) { showUpgradeModal('Leitura automática de comprovantes e extratos'); return; }
+          el('importReceiptInput').click();
+        });
+
+        el('installmentForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const desc = (el('instDescInput').value || '').trim();
+          const total = parseFloat(el('instTotalInput').value);
+          const count = parseInt(el('instCountInput').value, 10);
+          const firstDate = el('instFirstDateInput').value || todayISO();
+          const category = el('instCategoryInput').value || 'Outros';
+          if (!desc || !(total > 0) || !(count >= 2)) return;
+          const part = total / count;
+          const schedule = [];
+          const base = new Date(firstDate + 'T12:00:00');
+          for (let i = 0; i < count; i++) {
+            const d = new Date(base.getFullYear(), base.getMonth() + i, base.getDate());
+            schedule.push({ id: 'it_' + uid() + '_' + i, number: i + 1, dueDate: d.toISOString().split('T')[0], amount: part, paid: false });
+          }
+          userData.installments.unshift({ id: 'pl_' + uid(), desc: desc, total: total, count: count, category: category, schedule: schedule });
+          saveUserData(); el('installmentForm').reset(); el('instFirstDateInput').value = todayISO(); renderInstallments(); showToast('Parcelamento criado!');
+        });
+
+        el('goalForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!hasFeature('unlimited_goals') && (userData.goals || []).length >= 2) { showUpgradeModal('Mais de 2 metas'); return; }
+          const name = (el('goalNameInput').value || '').trim();
+          const target = parseFloat(el('goalTargetInput').value);
+          const current = Math.max(0, parseFloat(el('goalInitialInput').value) || 0);
+          if (!name || !(target > 0)) return;
+          userData.goals.push({ id: 'g_' + uid(), name: name, target: target, current: current });
+          saveUserData(); el('goalForm').reset(); renderGoals();
+        });
+
+        el('saveWebhookBtn').addEventListener('click', function () {
+          if (!hasFeature('webhook')) { showUpgradeModal('Webhook'); return; }
+          userData.webhookUrl = (el('webhookUrlInput').value || '').trim();
+          saveUserData(); showToast('Webhook salvo!');
+        });
+        el('copySiriUrlBtn').addEventListener('click', function () {
+          if (!hasFeature('webhook')) { showUpgradeModal('Siri URL'); return; }
+          copyTextSafe((window.location.href.split('?')[0] || 'zinpay.html') + '?cmd=gastei+20', 'URL Siri copiada!');
+        });
+        el('exportJsonBtn').addEventListener('click', function () {
+          if (!hasFeature('backup')) { showUpgradeModal('Backup JSON'); return; }
+          exportUserBackupJSON(); showToast('Backup JSON exportado!');
+        });
+        el('importJsonBtn').addEventListener('click', function () {
+          if (!hasFeature('backup')) { showUpgradeModal('Backup JSON'); return; }
+          el('importJsonInput').click();
+        });
+        el('importJsonInput').addEventListener('change', function (e) {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = function (ev) {
+            try {
+              const p = JSON.parse(ev.target.result);
+              if (p && Array.isArray(p.transactions)) { userData = Object.assign(createEmptyUserData(), p); saveUserData(); refreshAllFinancialUI(); showToast('Backup restaurado!'); }
+            } catch (err) { showToast('JSON inválido.', 'error'); }
+          };
+          r.readAsText(f); e.target.value = '';
+        });
+        el('enableNotificationsBtn').addEventListener('click', function () {
+          if (!hasFeature('notifications')) { showUpgradeModal('Notificações do celular'); return; }
+          if (typeof Notification === 'undefined') { showToast('Notificações não suportadas neste navegador.', 'info'); return; }
+          Notification.requestPermission().then(function (perm) {
+            updateNotificationStatusUI();
+            if (perm === 'granted') { showToast('Notificações do celular ativadas!'); sendDeviceNotification('ZinPay ativado', 'Você receberá avisos e atualizações do ZinPay.', 'zinpay-welcome'); }
+            else showToast('Permissão de notificação não concedida.', 'info');
+          });
+        });
+
+        updateNotificationStatusUI();
+        loadState();
+        loadSavedCredentials();
+        renderScreen();
+
+        ['pointerdown', 'keydown', 'scroll'].forEach(function (ev) { document.addEventListener(ev, touchSession, { passive: true }); });
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            const prevSession = session;
+            loadState();
+            if (prevSession && !session) { session = prevSession; saveSession(); }
+            if (typeof window.__zpCloudRefreshPublic === 'function') window.__zpCloudRefreshPublic();
+            renderScreen(); touchSession();
+          }
+        });
+        startSessionWatcher();
+      });
+    })();
+  </script>
+</body>
+</html>
